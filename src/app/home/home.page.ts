@@ -3,11 +3,15 @@ import packageInfo from 'package.json';
 import { YoutubeDlService } from '../services/youtube-dl.service';
 import { FilesystemService } from '../services/filesystem.service';
 import streamToBlob from "stream-to-blob";
+import { FormsModule } from '@angular/forms';
+import { IonicModule } from '@ionic/angular';
 
 @Component({
-  selector: 'app-home',
-  templateUrl: 'home.page.html',
-  styleUrls: ['home.page.scss'],
+    selector: 'app-home',
+    templateUrl: 'home.page.html',
+    styleUrls: ['home.page.scss'],
+    standalone: true,
+    imports: [IonicModule, FormsModule],
 })
 export class HomePage {
   public name = packageInfo.name;

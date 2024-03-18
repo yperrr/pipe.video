@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Readable } from 'stream';
-import * as ytdl from 'ytdl-core';
+import ytdl from 'ytdl-core';
 
 @Injectable({
   providedIn: 'root'
