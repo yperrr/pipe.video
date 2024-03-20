@@ -9,8 +9,9 @@ describe('HomePage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-    imports: [IonicModule.forRoot(), HomePage]
-}).compileComponents();
+      declarations: [HomePage],
+      imports: [IonicModule.forRoot()]
+    }).compileComponents();
 
     fixture = TestBed.createComponent(HomePage);
     component = fixture.componentInstance;

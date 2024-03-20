@@ -9,9 +9,9 @@ describe('DownloadBarComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-    declarations: [DownloadBarComponent],
-    imports: [IonicModule.forRoot()]
-}).compileComponents();
+      declarations: [ DownloadBarComponent ],
+      imports: [IonicModule.forRoot()]
+    }).compileComponents();
 
     fixture = TestBed.createComponent(DownloadBarComponent);
     component = fixture.componentInstance;

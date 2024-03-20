@@ -3,7 +3,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'io.ionic.starter',
   appName: 'pipe.video',
-  webDir: 'www/browser',
+  webDir: 'www',
   server: {
     androidScheme: 'https'
   }
