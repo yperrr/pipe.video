@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Readable } from 'stream';
-import * as ytdl from 'ytdl-core';
+import ytdl from 'ytdl-core';
+import { HttpsProxyAgent } from 'https-proxy-agent';
 
 @Injectable({
   providedIn: 'root'
@@ -8,6 +9,11 @@ import * as ytdl from 'ytdl-core';
 export class YoutubeDlService {
 
   constructor() { }
+  // Remove 'user:pass@' if you don't need to authenticate to your proxy.
+  proxyUrl = `${window.location.protocol}//${window.location.host}/YT/api`;
+  agent = new HttpsProxyAgent(this.proxyUrl);
+  
+
 
   public getIdFromURLString(url: string): string {
     var regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
@@ -16,15 +22,9 @@ export class YoutubeDlService {
   }
 
   public getVideoFromId(id: string): Readable {
-    return ytdl(`http://www.youtube.com/watch?v=${id}`, {
-      requestOptions: {
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE',
-          'Access-Control-Allow-Headers': 'Content-Type',
-          'Access-Control-Allow-Credentials': true
-        }
-      }
+    const url = `http://www.youtube.com/watch?v=${id}`;
+    return ytdl(url, {
+      requestOptions: { agent: this.agent },
     });
   }
 }

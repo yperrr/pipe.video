@@ -1,0 +1,7 @@
+{
+    "/YT/api": {
+      "target": "https://www.youtube.com/",
+      "secure": true,
+      "changeOrigin": true
+    }
+  }
