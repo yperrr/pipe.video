@@ -1,7 +1,0 @@
-{
-  "name": "pipe.video",
-  "integrations": {
-    "capacitor": {}
-  },
-  "type": "angular"
-}

@@ -1,0 +1,700 @@
+package pipe.video.app.ui.editor
+
+import androidx.compose.foundation.layout.Arrangement
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import pipe.video.app.R
+import pipe.video.app.data.JobStage
+import pipe.video.app.domain.CropRect
+import pipe.video.app.ui.AppViewModel
+import pipe.video.app.ui.ProcessState
+import pipe.video.app.ui.foldable.DevicePosture
+
+/** What the preview surface is currently used for. */
+private enum class PreviewMode { PLAYER, CROP, SUBTITLE }
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    UnstableApi::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalLayoutApi::class,
+)
+@Composable
+fun EditorScreen(
+    appViewModel: AppViewModel,
+    windowSizeClass: WindowSizeClass,
+    devicePosture: DevicePosture,
+    onBack: () -> Unit,
+) {
+    val info = appViewModel.mediaInfo
+    val trimRange by appViewModel.trimRange.collectAsState()
+    val format by appViewModel.format.collectAsState()
+    val autoCrop by appViewModel.autoCrop.collectAsState()
+    val cropRect by appViewModel.cropRect.collectAsState()
+    val mixInputPath by appViewModel.mixInputPath.collectAsState()
+    // Preview interaction mode: player controls, crop editing, or subtitle placement.
+    var previewMode by remember { mutableStateOf(PreviewMode.PLAYER) }
+    // Locked crop aspect ratio (W:H); null = free 4-corner resize.
+    var cropRatio by remember { mutableStateOf<Float?>(null) }
+    val settings by appViewModel.settings.collectAsState()
+    val processState by appViewModel.processState.collectAsState()
+    val context = LocalContext.current
+
+    val pickMediaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> uri?.let { appViewModel.setMixInput(it) } }
+
+    // Build a player whose HTTP source sends the headers yt-dlp requires, so the
+    // remote stream is *streamed* for preview (no full download) without 403s.
+    val player = remember {
+        val httpFactory = DefaultHttpDataSource.Factory().apply {
+            info?.previewHeaders?.takeIf { it.isNotEmpty() }?.let { setDefaultRequestProperties(it) }
+        }
+        ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+            .build()
+    }
+    var playSelectionTrigger by remember { mutableIntStateOf(0) }
+    var previewError by remember {
+        mutableStateOf(if (info?.previewUrl == null) "Aperçu indisponible pour cette source." else null)
+    }
+
+    // Bind the preview stream once; release the player when leaving the screen.
+    DisposableEffect(Unit) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                previewError = "Lecture impossible : ${error.errorCodeName}"
+            }
+        }
+        player.addListener(listener)
+        info?.previewUrl?.let {
+            player.setMediaItem(MediaItem.fromUri(it))
+            player.prepare()
+            // Start the playhead at the initial start bound (e.g. a ?t= timecode).
+            player.seekTo(appViewModel.trimRange.value.startMs)
+        }
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+
+    // "Play selection": jump to the start and play. Pausing at the end bound is
+    // handled by the monitor below (so re-pressing play can continue past it).
+    LaunchedEffect(playSelectionTrigger) {
+        if (playSelectionTrigger == 0) return@LaunchedEffect
+        player.seekTo(trimRange.startMs)
+        player.play()
+    }
+
+    // Auto-pause once when playback reaches the end bound. It won't re-pause until
+    // the playhead goes back before the end, so pressing play again keeps playing.
+    LaunchedEffect(Unit) {
+        var pausedAtEnd = false
+        while (isActive) {
+            delay(100)
+            val end = appViewModel.trimRange.value.endMs
+            val pos = player.currentPosition
+            if (pos < end - 60) pausedAtEnd = false
+            if (player.isPlaying && pos >= end && !pausedAtEnd) {
+                player.pause()
+                pausedAtEnd = true
+            }
+        }
+    }
+
+    // Move the playhead to whichever bound the user just changed, for live feedback.
+    var lastRange by remember { mutableStateOf(trimRange) }
+    LaunchedEffect(trimRange) {
+        when {
+            trimRange.startMs != lastRange.startMs -> player.seekTo(trimRange.startMs)
+            trimRange.endMs != lastRange.endMs -> player.seekTo(trimRange.endMs)
+        }
+        lastRange = trimRange
+    }
+
+    // YouTube-style double-tap to seek ±10s, with a transient on-screen indicator.
+    var seekTick by remember { mutableIntStateOf(0) }
+    var seekForward by remember { mutableStateOf(true) }
+    var seekRippleVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(seekTick) {
+        if (seekTick == 0) return@LaunchedEffect
+        seekRippleVisible = true
+        delay(450)
+        seekRippleVisible = false
+    }
+    val seekBy: (Long) -> Unit = { delta ->
+        val duration = info?.durationMs ?: Long.MAX_VALUE
+        player.seekTo((player.currentPosition + delta).coerceIn(0L, duration))
+        seekForward = delta > 0
+        seekTick++
+    }
+
+    // Edit modes only apply to video/GIF; force pause so gestures aren't fighting playback.
+    LaunchedEffect(format) { if (!format.isVideo) previewMode = PreviewMode.PLAYER }
+    LaunchedEffect(previewMode) { if (previewMode != PreviewMode.PLAYER) player.pause() }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = info?.title ?: stringResource(R.string.trim_title),
+                        maxLines = 1,
+                        overflow = if (settings.scrollTitle) TextOverflow.Clip else TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .pointerInput(Unit) {
+                                detectTapGestures(onLongPress = {
+                                    val enabled = !settings.scrollTitle
+                                    appViewModel.setScrollTitle(enabled)
+                                    Toast.makeText(
+                                        context,
+                                        if (enabled) R.string.scroll_title_on else R.string.scroll_title_off,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                })
+                            }
+                            .then(if (settings.scrollTitle) Modifier.basicMarquee() else Modifier),
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            EditorBottomBar(
+                processState = processState,
+                onCreate = { appViewModel.produceClip() },
+            )
+        },
+    ) { innerPadding ->
+        val previewAspect = if (info != null && info.width > 0 && info.height > 0) {
+            info.width.toFloat() / info.height.toFloat()
+        } else {
+            16f / 9f
+        }
+        val previewBox: @Composable (Modifier) -> Unit = { m ->
+            Column(m) {
+                Box(Modifier.fillMaxWidth().aspectRatio(previewAspect)) {
+                    VideoPreview(
+                        player = player,
+                        modifier = Modifier.matchParentSize(),
+                        alwaysShowController = true,
+                        controlsEnabled = previewMode == PreviewMode.PLAYER,
+                    )
+                    when {
+                        previewMode == PreviewMode.CROP && format.isVideo -> {
+                            // Manual crop rectangle takes over the preview gestures.
+                            CropOverlay(
+                                crop = cropRect,
+                                lockedRatio = cropRatio,
+                                onCropChange = appViewModel::setCropRect,
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        }
+                        previewMode == PreviewMode.SUBTITLE && format.isGif -> {
+                            val subtitleText by appViewModel.subtitleText.collectAsState()
+                            val subtitleY by appViewModel.subtitleY.collectAsState()
+                            val subtitleSize by appViewModel.subtitleSize.collectAsState()
+                            SubtitleOverlay(
+                                text = subtitleText.ifBlank { stringResource(R.string.subtitle_placeholder) },
+                                yFraction = subtitleY,
+                                sizeFraction = subtitleSize,
+                                onAdjust = { dy, zoom ->
+                                    appViewModel.setSubtitleY(subtitleY + dy)
+                                    appViewModel.setSubtitleSize(subtitleSize * zoom)
+                                },
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        }
+                        else -> {
+                            // Left/right double-tap zones for ±10s seek. Center + bottom
+                            // strip stay free for the player's own controls.
+                            Row(Modifier.matchParentSize().padding(bottom = 56.dp)) {
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight().pointerInput(Unit) {
+                                        detectTapGestures(onDoubleTap = { seekBy(-10_000) })
+                                    },
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight().pointerInput(Unit) {
+                                        detectTapGestures(onDoubleTap = { seekBy(10_000) })
+                                    },
+                                )
+                            }
+                            SeekFeedbackOverlay(visible = seekRippleVisible, forward = seekForward)
+                        }
+                    }
+                    // Top-right mode toggles (video/GIF only).
+                    if (format.isVideo) {
+                        Column(
+                            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            FilledTonalIconButton(onClick = {
+                                previewMode = if (previewMode == PreviewMode.CROP) {
+                                    PreviewMode.PLAYER
+                                } else {
+                                    PreviewMode.CROP
+                                }
+                            }) {
+                                Icon(
+                                    imageVector = if (previewMode == PreviewMode.CROP) {
+                                        Icons.Filled.PlayArrow
+                                    } else {
+                                        Icons.Filled.Crop
+                                    },
+                                    contentDescription = stringResource(R.string.toggle_crop),
+                                )
+                            }
+                            if (format.isGif) {
+                                FilledTonalIconButton(onClick = {
+                                    previewMode = if (previewMode == PreviewMode.SUBTITLE) {
+                                        PreviewMode.PLAYER
+                                    } else {
+                                        PreviewMode.SUBTITLE
+                                    }
+                                }) {
+                                    Icon(
+                                        imageVector = if (previewMode == PreviewMode.SUBTITLE) {
+                                            Icons.Filled.PlayArrow
+                                        } else {
+                                            Icons.Filled.ClosedCaption
+                                        },
+                                        contentDescription = stringResource(R.string.toggle_subtitle),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                previewError?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        }
+        val controlsContent: @Composable ColumnScope.() -> Unit = {
+            TrimControls(
+                trimRange = trimRange,
+                durationMs = info?.durationMs ?: 0,
+                onTrimChange = appViewModel::setTrim,
+                onPlaySelection = { playSelectionTrigger++ },
+                onSetStartToPlayhead = {
+                    appViewModel.setTrim(trimRange.copy(startMs = player.currentPosition))
+                },
+                onSetEndToPlayhead = {
+                    appViewModel.setTrim(trimRange.copy(endMs = player.currentPosition))
+                },
+            )
+            FormatPicker(
+                selected = format,
+                onSelect = appViewModel::setFormat,
+                disableVideo = info?.isArtTrack == true,
+            )
+            if (format.isVideo) {
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedCard(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = autoCrop, onCheckedChange = appViewModel::setAutoCrop)
+                            Text(stringResource(R.string.auto_crop))
+                        }
+                        Text(
+                            stringResource(R.string.crop_ratio),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            val pick: (Float?) -> Unit = {
+                                cropRatio = it
+                                previewMode = PreviewMode.CROP
+                            }
+                            RatioButton("Libre", null, cropRatio) { pick(null) }
+                            RatioButton("1:1", 1f, cropRatio) { pick(1f) }
+                            RatioButton("4:3", 4f / 3f, cropRatio) { pick(4f / 3f) }
+                            RatioButton("3:4", 3f / 4f, cropRatio) { pick(3f / 4f) }
+                            RatioButton("16:9", 16f / 9f, cropRatio) { pick(16f / 9f) }
+                            RatioButton("9:16", 9f / 16f, cropRatio) { pick(9f / 16f) }
+                            RatioButton("16:10", 16f / 10f, cropRatio) { pick(16f / 10f) }
+                            // Galaxy Z Fold 5 screens (less common) at the end.
+                            RatioButton("Pliant", 2176f / 1812f, cropRatio) { pick(2176f / 1812f) }
+                            RatioButton("Couv.", 2316f / 904f, cropRatio) { pick(2316f / 904f) }
+                        }
+                        if (!cropRect.isFullFrame) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(R.string.manual_crop_active),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                Spacer(Modifier.weight(1f))
+                                TextButton(onClick = {
+                                    appViewModel.setCropRect(CropRect())
+                                    cropRatio = null
+                                    previewMode = PreviewMode.PLAYER
+                                }) { Text(stringResource(R.string.reset)) }
+                            }
+                        }
+                    }
+                    }
+                    Text(
+                        text = stringResource(R.string.crop_section),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(start = 12.dp)
+                            .background(MaterialTheme.colorScheme.background)
+                            .padding(horizontal = 4.dp),
+                    )
+                }
+            }
+            if (format.isGif) {
+                val subtitleText by appViewModel.subtitleText.collectAsState()
+                val subtitleCues by appViewModel.subtitleCues.collectAsState()
+                val subsLoading by appViewModel.subsLoading.collectAsState()
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(stringResource(R.string.subtitle_section), style = MaterialTheme.typography.titleMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = subsLoading || subtitleCues.isNotEmpty(),
+                                enabled = !subsLoading,
+                                onCheckedChange = { checked ->
+                                    if (checked) appViewModel.syncSubtitles()
+                                    else appViewModel.clearSubtitles()
+                                },
+                            )
+                            Text(stringResource(R.string.subtitle_sync))
+                            if (subsLoading) {
+                                Spacer(Modifier.width(8.dp))
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
+                        }
+                        if (subtitleCues.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.subtitle_synced_count, subtitleCues.size),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        OutlinedTextField(
+                            value = subtitleText,
+                            onValueChange = appViewModel::setSubtitleText,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.subtitle_text)) },
+                            minLines = 2,
+                        )
+                        Text(
+                            stringResource(R.string.subtitle_adjust_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+            if (format.isMix) {
+                OutlinedButton(
+                    onClick = {
+                        pickMediaLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo),
+                        )
+                    },
+                ) {
+                    Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.mix_pick))
+                }
+                Text(
+                    text = mixInputPath?.let { java.io.File(it).name }
+                        ?: stringResource(R.string.mix_no_input),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+
+        val twoPane = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded ||
+            devicePosture is DevicePosture.Book
+
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            if (twoPane) {
+                Row(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().padding(16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { previewBox(Modifier.fillMaxWidth()) }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        content = controlsContent,
+                    )
+                }
+            } else {
+                // Compact: scroll the whole screen together so nothing is cut off.
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    previewBox(Modifier.fillMaxWidth())
+                    controlsContent()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorBottomBar(
+    processState: ProcessState,
+    onCreate: () -> Unit,
+) = Surface(tonalElevation = 3.dp) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(16.dp),
+    ) {
+        when (processState) {
+            is ProcessState.Running -> {
+                val f = processState.fraction
+                val hasPct = f in 0f..1f
+                // Determinate whenever the current stage reports a real fraction
+                // (yt-dlp download %, or ffmpeg `time=`-based encode progress).
+                if (hasPct) {
+                    LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                Spacer(Modifier.height(8.dp))
+                val label = stringResource(
+                    when (processState.stage) {
+                        JobStage.DOWNLOADING -> R.string.stage_downloading
+                        JobStage.CONVERTING -> R.string.stage_converting
+                        JobStage.CROPPING -> R.string.stage_cropping
+                        JobStage.MIXING -> R.string.stage_mixing
+                    },
+                )
+                Text(
+                    text = if (hasPct) "$label · ${(f * 100).toInt()} %" else "$label…",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            is ProcessState.Error -> {
+                Text(
+                    processState.message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(8.dp))
+                CreateButton(loading = false, onClick = onCreate)
+            }
+            else -> CreateButton(loading = false, onClick = onCreate)
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.SeekFeedbackOverlay(visible: Boolean, forward: Boolean) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = Modifier.align(if (forward) Alignment.CenterEnd else Alignment.CenterStart),
+    ) {
+        SeekBadge(forward = forward)
+    }
+}
+
+@Composable
+private fun RatioButton(label: String, ratio: Float?, selected: Float?, onClick: () -> Unit) {
+    val isSelected = if (ratio == null) {
+        selected == null
+    } else {
+        selected != null && kotlin.math.abs(selected - ratio) < 0.001f
+    }
+    val color = if (isSelected) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .then(
+                if (isSelected) Modifier.background(MaterialTheme.colorScheme.primaryContainer)
+                else Modifier,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+    ) {
+        Canvas(Modifier.size(34.dp)) {
+            val maxSide = size.minDimension
+            val rw: Float
+            val rh: Float
+            when {
+                ratio == null -> { rw = maxSide * 0.62f; rh = maxSide * 0.62f }
+                ratio >= 1f -> { rw = maxSide * 0.9f; rh = rw / ratio }
+                else -> { rh = maxSide * 0.9f; rw = rh * ratio }
+            }
+            val style = if (ratio == null) {
+                Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+            } else {
+                Stroke(2.dp.toPx())
+            }
+            drawRoundRect(
+                color = color,
+                topLeft = Offset((size.width - rw) / 2f, (size.height - rh) / 2f),
+                size = Size(rw, rh),
+                cornerRadius = CornerRadius(3.dp.toPx()),
+                style = style,
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = color)
+    }
+}
+
+@Composable
+private fun SeekBadge(forward: Boolean) {
+    Surface(
+        color = Color.Black.copy(alpha = 0.5f),
+        shape = CircleShape,
+        modifier = Modifier.padding(24.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = if (forward) Icons.Filled.FastForward else Icons.Filled.FastRewind,
+                contentDescription = null,
+                tint = Color.White,
+            )
+            Text("10 s", color = Color.White, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+private fun CreateButton(loading: Boolean, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.height(18.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.height(0.dp))
+        }
+        Text(stringResource(R.string.create_clip))
+    }
+}

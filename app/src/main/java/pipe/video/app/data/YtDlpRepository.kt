@@ -1,0 +1,411 @@
+package pipe.video.app.data
+
+import android.content.Context
+import android.util.Log
+import com.yausername.ffmpeg.FFmpeg
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import pipe.video.app.domain.ClipResult
+import pipe.video.app.domain.MediaInfo
+import pipe.video.app.domain.OutputFormat
+import pipe.video.app.domain.PostItem
+import pipe.video.app.domain.SubtitleCue
+import pipe.video.app.domain.TrimRange
+import pipe.video.app.util.TimeCode
+import java.io.File
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Which phase of the pipeline a job is currently in. */
+enum class JobStage { DOWNLOADING, CONVERTING, CROPPING, MIXING }
+
+/** Progress of a clip download/processing job. */
+sealed interface DownloadState {
+    /** [fraction] in 0..1, or negative when the phase has no measurable progress. */
+    data class Progress(
+        val fraction: Float,
+        val etaSeconds: Long,
+        val line: String,
+        val stage: JobStage = JobStage.DOWNLOADING,
+    ) : DownloadState
+    data class Done(val result: ClipResult) : DownloadState
+    data class DonePost(val items: List<PostItem>) : DownloadState
+    data class Failed(val message: String) : DownloadState
+}
+
+/**
+ * Thin wrapper around the embedded yt-dlp + ffmpeg binaries (youtubedl-android).
+ * All heavy calls run on [Dispatchers.IO].
+ */
+@Singleton
+class YtDlpRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val clipStorage: ClipStorage,
+    private val ffmpeg: FFmpegRunner,
+    private val cookies: CookiesStore,
+) {
+    /** Adds the Instagram cookies file when the user is logged in. */
+    private fun YoutubeDLRequest.applyCookies() {
+        if (cookies.isConnected) addOption("--cookies", cookies.cookiesFile.absolutePath)
+    }
+    private val initMutex = Mutex()
+    @Volatile private var initialized = false
+
+    suspend fun ensureInitialized() {
+        if (initialized) return
+        initMutex.withLock {
+            if (initialized) return
+            withContext(Dispatchers.IO) {
+                YoutubeDL.getInstance().init(context)
+                FFmpeg.getInstance().init(context)
+            }
+            initialized = true
+        }
+    }
+
+    /** Updates the bundled yt-dlp binary to the latest stable release. */
+    suspend fun updateBinary(): String = withContext(Dispatchers.IO) {
+        ensureInitialized()
+        val status = YoutubeDL.getInstance()
+            .updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
+        status?.toString() ?: "UP_TO_DATE"
+    }
+
+    /** Resolves title/duration/thumbnail and a progressive preview URL. */
+    suspend fun fetchInfo(url: String): MediaInfo = withContext(Dispatchers.IO) {
+        ensureInitialized()
+        val request = YoutubeDLRequest(url).apply {
+            // Force a single progressive file (audio+video together) so info.url is
+            // a directly streamable URL. Separate DASH streams would leave url null.
+            addOption(
+                "-f",
+                "best[acodec!=none][vcodec!=none][protocol^=http]/" +
+                    "best[acodec!=none][vcodec!=none]/18/best",
+            )
+            addOption("--no-playlist")
+            applyCookies()
+        }
+        val info = YoutubeDL.getInstance().getInfo(request)
+        val isMusic = url.contains("music.youtube.com", ignoreCase = true) ||
+            info.categories?.any { it.equals("Music", ignoreCase = true) } == true
+        // Auto-generated "art tracks" (still image + audio) are uploaded by
+        // "<Artist> - Topic" channels — real music videos come from artist channels.
+        val isArtTrack = isMusic &&
+            info.uploader?.trim()?.endsWith("- Topic", ignoreCase = true) == true
+        MediaInfo(
+            sourceUrl = url,
+            title = info.title ?: "Sans titre",
+            uploader = info.uploader,
+            durationMs = ((info.duration.takeIf { it > 0 } ?: 0) * 1000L),
+            thumbnailUrl = info.thumbnail,
+            previewUrl = info.url,
+            previewHeaders = info.httpHeaders,
+            isMusic = isMusic,
+            isArtTrack = isArtTrack,
+            width = info.width,
+            height = info.height,
+        )
+    }
+
+    /**
+     * Downloads and cuts [range] of [sourceUrl] into [format], writing the
+     * result into the clips dir. Emits progress and a final [DownloadState].
+     */
+    fun process(
+        sourceUrl: String,
+        range: TrimRange,
+        format: OutputFormat,
+        autoCrop: Boolean,
+        mixInputPath: String?,
+        isMusic: Boolean,
+        cropFilter: String?,
+        gifCaptions: List<FFmpegRunner.TimedCaption>,
+    ): Flow<DownloadState> = callbackFlow {
+        ensureInitialized()
+        val baseName = clipStorage.newBaseName()
+        val outputTemplate = "${clipStorage.clipsDir.absolutePath}/$baseName.%(ext)s"
+        val processId = UUID.randomUUID().toString()
+
+        val request = YoutubeDLRequest(sourceUrl).apply {
+            addOption("--no-playlist")
+            addOption("--no-mtime")
+            addOption("-o", outputTemplate)
+            // Parallelize fragment downloads to speed up reaching the cut point.
+            addOption("--concurrent-fragments", "4")
+            // Download ONLY the fragments overlapping the window (never the whole
+            // video). --force-keyframes-at-cuts makes the START exact, but yt-dlp
+            // can shorten the TAIL by a fragment — so we ask for +3s of padding at
+            // the end and trim the exact end locally right after (stream copy).
+            addOption(
+                "--download-sections",
+                "*${TimeCode.toSeconds(range.startMs)}-${TimeCode.toSeconds(range.endMs + END_PAD_MS)}",
+            )
+            addOption("--force-keyframes-at-cuts")
+            applyFormatOptions(format, embedTags = isMusic)
+            applyCookies()
+        }
+
+        val startedAt = System.currentTimeMillis()
+        Log.i(TAG, "process start: format=$format range=${range.startMs}-${range.endMs}ms")
+        Log.i(TAG, "yt-dlp cmd: ${request.buildCommand().joinToString(" ")}")
+
+        try {
+            YoutubeDL.getInstance().execute(request, processId) { progress, etaSeconds, line ->
+                Log.d(TAG, "[yt-dlp] p=$progress eta=$etaSeconds | $line")
+                // yt-dlp reports download % (negative when unknown). Post-processing
+                // lines ([Merger]/[ExtractAudio]/ffmpeg…) mean we're converting.
+                val converting = POSTPROCESS_MARKERS.any { line.contains(it, ignoreCase = true) }
+                val stage = if (converting) JobStage.CONVERTING else JobStage.DOWNLOADING
+                val fraction = if (converting || progress < 0f) -1f else (progress / 100f).coerceIn(0f, 1f)
+                trySend(DownloadState.Progress(fraction, etaSeconds, line, stage))
+            }
+            val elapsed = System.currentTimeMillis() - startedAt
+            val produced = clipStorage.findProduced(baseName)
+            if (produced == null || !produced.exists()) {
+                Log.e(TAG, "process: no output file after ${elapsed}ms")
+                trySend(DownloadState.Failed("Fichier introuvable après traitement."))
+            } else {
+                Log.i(TAG, "process done in ${elapsed}ms: ${produced.name} (${produced.length()} bytes)")
+                // Align the clip exactly on the requested window. yt-dlp can deliver
+                // extra lead-in (keyframe before the start) and we asked for +3s of
+                // tail padding: measure the real duration, derive the head excess,
+                // and cut head+tail precisely so preview, result AND subtitle cue
+                // windows all share the same timeline.
+                val clipMs = range.durationMs
+                val measuredMs = ffmpeg.durationOf(produced)
+                val headMs = ((measuredMs ?: 0L) - (clipMs + END_PAD_MS)).coerceAtLeast(0L)
+                Log.i(TAG, "align: measured=${measuredMs}ms expected=${clipMs + END_PAD_MS}ms head=${headMs}ms")
+                val exact = if (headMs > 120) {
+                    ffmpeg.trimExact(produced, headMs, clipMs) ?: produced
+                } else {
+                    ffmpeg.trimTo(produced, clipMs) ?: produced
+                }
+                // Post-processing: mix onto a picked visual, or auto-crop borders.
+                // Our ffmpeg passes report real progress (parsed from `time=`).
+                val cropped: File? = when {
+                    format.isMix -> when {
+                        mixInputPath == null -> {
+                            trySend(DownloadState.Failed("Aucun fichier à mixer sélectionné."))
+                            null
+                        }
+                        else -> {
+                            trySend(DownloadState.Progress(-1f, 0, "", JobStage.MIXING))
+                            ffmpeg.mix(File(mixInputPath), exact, clipMs) { f ->
+                                trySend(DownloadState.Progress(f, 0, "", JobStage.MIXING))
+                            }?.also { exact.delete() }
+                                ?: run {
+                                    trySend(DownloadState.Failed("Échec du mixage audio/vidéo."))
+                                    null
+                                }
+                        }
+                    }
+                    cropFilter != null && format.isVideo -> {
+                        trySend(DownloadState.Progress(-1f, 0, "", JobStage.CROPPING))
+                        ffmpeg.applyCropFilter(exact, cropFilter, clipMs) { f ->
+                            trySend(DownloadState.Progress(f, 0, "", JobStage.CROPPING))
+                        } ?: exact
+                    }
+                    autoCrop && format.isVideo -> {
+                        trySend(DownloadState.Progress(-1f, 0, "", JobStage.CROPPING))
+                        ffmpeg.autoCrop(exact, clipMs) { f ->
+                            trySend(DownloadState.Progress(f, 0, "", JobStage.CROPPING))
+                        } ?: exact
+                    }
+                    else -> exact
+                }
+                // GIF: convert the (possibly cropped) clip, with optional meme caption.
+                val finalFile: File? = when {
+                    cropped == null -> null
+                    format.isGif -> {
+                        trySend(DownloadState.Progress(-1f, 0, "", JobStage.CONVERTING))
+                        val gif = ffmpeg.toGif(cropped, gifCaptions, clipMs) { f ->
+                            trySend(DownloadState.Progress(f, 0, "", JobStage.CONVERTING))
+                        }
+                        gifCaptions.forEach { File(it.path).delete() }
+                        gif ?: run {
+                            trySend(DownloadState.Failed("Échec de la conversion GIF."))
+                            null
+                        }
+                    }
+                    else -> cropped
+                }
+                if (finalFile != null) {
+                    trySend(
+                        DownloadState.Done(
+                            ClipResult(
+                                filePath = finalFile.absolutePath,
+                                format = format,
+                                sizeBytes = finalFile.length(),
+                            ),
+                        ),
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "process failed after ${System.currentTimeMillis() - startedAt}ms", e)
+            trySend(DownloadState.Failed(e.message ?: "Échec du traitement"))
+        }
+        close()
+        awaitClose { runCatching { YoutubeDL.getInstance().destroyProcessById(processId) } }
+    }.flowOn(Dispatchers.IO)
+
+    /**
+     * Downloads every media item of a TikTok/Instagram post (photos and/or videos)
+     * and returns them classified for the share carousel.
+     */
+    fun downloadPost(url: String): Flow<DownloadState> = callbackFlow {
+        ensureInitialized()
+        val base = "post_${System.currentTimeMillis()}"
+        val outputTemplate = "${clipStorage.clipsDir.absolutePath}/${base}_%(autonumber)03d.%(ext)s"
+        val processId = UUID.randomUUID().toString()
+        val request = YoutubeDLRequest(url).apply {
+            addOption("--yes-playlist")
+            addOption("--no-mtime")
+            addOption("--autonumber-start", "1")
+            addOption("-o", outputTemplate)
+            applyCookies()
+        }
+        Log.i(TAG, "downloadPost start url=$url")
+        Log.i(TAG, "yt-dlp cmd: ${request.buildCommand().joinToString(" ")}")
+        try {
+            YoutubeDL.getInstance().execute(request, processId) { progress, eta, line ->
+                Log.d(TAG, "[yt-dlp] $line")
+                trySend(DownloadState.Progress((progress / 100f).coerceIn(0f, 1f), eta, line))
+            }
+            val items = clipStorage.clipsDir.listFiles()
+                ?.filter { it.name.startsWith("${base}_") }
+                ?.sortedBy { it.name }
+                ?.map { PostItem(it.absolutePath, isImageFile(it.extension)) }
+                .orEmpty()
+            Log.i(TAG, "downloadPost produced ${items.size} items")
+            if (items.isEmpty()) {
+                trySend(DownloadState.Failed("Aucun média trouvé dans ce post."))
+            } else {
+                trySend(DownloadState.DonePost(items))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "downloadPost failed", e)
+            trySend(DownloadState.Failed(e.message ?: "Échec du téléchargement du post"))
+        }
+        close()
+        awaitClose { runCatching { YoutubeDL.getInstance().destroyProcessById(processId) } }
+    }.flowOn(Dispatchers.IO)
+
+    private fun isImageFile(ext: String): Boolean =
+        ext.lowercase() in setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp")
+
+    /**
+     * Downloads the video's subtitles (manual or auto-generated, fr/en) and returns
+     * the cues overlapping [range], rebased to the clip start, or null when none.
+     */
+    suspend fun fetchSubtitleCues(url: String, range: TrimRange): List<SubtitleCue>? = withContext(Dispatchers.IO) {
+        ensureInitialized()
+        val dir = File(context.cacheDir, "subs").apply {
+            mkdirs()
+            listFiles()?.forEach { it.delete() }
+        }
+        val request = YoutubeDLRequest(url).apply {
+            addOption("--skip-download")
+            addOption("--write-subs")
+            addOption("--write-auto-subs")
+            addOption("--sub-langs", "fr.*,en.*")
+            addOption("--sub-format", "vtt/srt/best")
+            addOption("--no-playlist")
+            addOption("-o", "${dir.absolutePath}/subs.%(ext)s")
+            applyCookies()
+        }
+        runCatching { YoutubeDL.getInstance().execute(request) }
+            .onFailure { Log.e(TAG, "subtitle fetch failed", it) }
+        val subFile = dir.listFiles()
+            ?.filter { it.extension.lowercase() in setOf("vtt", "srt") }
+            ?.minByOrNull { if (it.name.contains(".fr")) 0 else 1 } // prefer French
+            ?: return@withContext null
+        Log.i(TAG, "subtitles file: ${subFile.name} (${subFile.length()} bytes)")
+        parseSubtitlesInRange(subFile.readText(), range)
+    }
+
+    /** Extracts cues overlapping [range] from VTT/SRT, rebased to the clip start. */
+    private fun parseSubtitlesInRange(content: String, range: TrimRange): List<SubtitleCue>? {
+        val cueRegex = Regex(
+            """(\d{1,2}):(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[.,](\d{3})""",
+        )
+        val cues = mutableListOf<SubtitleCue>()
+        val blocks = content.split(Regex("\r?\n\r?\n"))
+        for (block in blocks) {
+            val lines = block.lines()
+            val cueLineIdx = lines.indexOfFirst { cueRegex.containsMatchIn(it) }
+            if (cueLineIdx == -1) continue
+            val m = cueRegex.find(lines[cueLineIdx]) ?: continue
+            val g = m.groupValues.drop(1).map { it.toLong() }
+            val startMs = (g[0] * 3600 + g[1] * 60 + g[2]) * 1000 + g[3]
+            val endMs = (g[4] * 3600 + g[5] * 60 + g[6]) * 1000 + g[7]
+            if (endMs < range.startMs || startMs > range.endMs) continue
+            val text = lines.drop(cueLineIdx + 1)
+                .joinToString(" ")
+                .replace(Regex("<[^>]*>"), "") // strip inline styling/karaoke tags
+                .replace(Regex("\\s+"), " ")
+                .trim()
+            if (text.isEmpty()) continue
+            val start = (startMs - range.startMs).coerceAtLeast(0)
+            val end = (endMs - range.startMs).coerceAtMost(range.durationMs)
+            if (end <= start) continue
+            // Auto-subs repeat the previous line as text scrolls: keep the newest.
+            if (cues.isNotEmpty() && text.contains(cues.last().text)) {
+                val prev = cues.removeAt(cues.lastIndex)
+                cues.add(SubtitleCue(prev.startMs, end, text))
+            } else if (cues.lastOrNull()?.text != text) {
+                cues.add(SubtitleCue(start, end, text))
+            }
+        }
+        return cues.ifEmpty { null }
+    }
+
+    private fun YoutubeDLRequest.applyFormatOptions(format: OutputFormat, embedTags: Boolean) {
+        if (format.needsAudioDownload) {
+            // MP3 and Mix both start from the extracted audio track.
+            addOption("-x")
+            addOption("--audio-format", "mp3")
+            addOption("--audio-quality", "0")
+            if (format.isAudioOnly && embedTags) {
+                // Rich ID3 tags + embedded cover art (only for music tracks).
+                addOption("--embed-metadata")
+                addOption("--embed-thumbnail")
+            }
+            return
+        }
+        // Cap by height (null = highest available); [height<=Q] already falls back
+        // to the nearest available quality below Q. Prefer H.264 + AAC for broad
+        // compatibility (WhatsApp/iOS reject VP9/AV1 even inside .mp4).
+        val cap = format.maxHeight?.let { "[height<=$it]" } ?: ""
+        addOption(
+            "-f",
+            "bv*[vcodec^=avc1]$cap+ba[acodec^=mp4a]/" +
+                "b[vcodec^=avc1]$cap/" +
+                "bv*$cap+ba/b$cap/b",
+        )
+        addOption("--merge-output-format", "mp4")
+    }
+
+    private companion object {
+        const val TAG = "YtDlpRepository"
+
+        /** Tail padding downloaded past the end bound, trimmed off locally after. */
+        const val END_PAD_MS = 3_000L
+
+        /** yt-dlp output markers meaning "download finished, now converting". */
+        val POSTPROCESS_MARKERS = listOf(
+            "[Merger]", "[ExtractAudio]", "[VideoConvertor]", "[VideoRemuxer]",
+            "[Fixup", "[Metadata]", "[EmbedThumbnail]", "[SplitChapters]", "ffmpeg",
+        )
+    }
+}

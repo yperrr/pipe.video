@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Clips are produced in app-specific external files dir and shared from there. -->
+    <external-files-path name="clips" path="clips/" />
+    <cache-path name="cache" path="." />
+</paths>

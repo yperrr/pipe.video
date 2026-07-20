@@ -1,0 +1,86 @@
+<resources>
+    <string name="app_name">pipe.video</string>
+
+    <!-- Home -->
+    <string name="home_title">pipe.video</string>
+    <string name="home_subtitle">Colle un lien, coupe un extrait, partage-le.</string>
+    <string name="url_hint">Lien YouTube, X, Dailymotion…</string>
+    <string name="paste">Coller</string>
+    <string name="fetch">Analyser le lien</string>
+    <string name="from_share">Lien reçu par partage</string>
+
+    <!-- Trim -->
+    <string name="trim_title">Choisis l\'extrait</string>
+    <string name="start">Début</string>
+    <string name="end">Fin</string>
+    <string name="duration">Durée</string>
+    <string name="play_selection">Lire la sélection</string>
+    <string name="set_from_playhead">Définir depuis la position du lecteur</string>
+
+    <!-- Format -->
+    <string name="format_title">Format de sortie</string>
+    <string name="format_video">Vidéo</string>
+    <string name="format_mp3">Audio MP3</string>
+    <string name="format_mix">Mixer</string>
+    <string name="format_gif">GIF</string>
+
+    <!-- GIF subtitles / caption -->
+    <string name="subtitle_section">Sous-titres</string>
+    <string name="subtitle_sync">Synchroniser les sous-titres sur le GIF</string>
+    <string name="subtitle_text">Texte affiché</string>
+    <string name="subtitle_synced_count">%1$d répliques synchronisées sur le GIF</string>
+    <string name="subtitle_adjust_hint">Position et taille : bouton sous-titres sur l\'aperçu, puis glisse pour déplacer et pince pour redimensionner.</string>
+    <string name="subtitle_placeholder">TON TEXTE ICI</string>
+    <string name="toggle_subtitle">Basculer sous-titres / lecteur</string>
+    <string name="mix_pick">Choisir une image ou une vidéo</string>
+    <string name="mix_no_input">Aucun fichier sélectionné</string>
+    <string name="quality">Qualité</string>
+    <string name="quality_max">Max disponible</string>
+    <string name="crop_section">Recadrage</string>
+    <string name="crop_ratio">Format du cadre</string>
+    <string name="auto_crop">Recadrer les bordures unies</string>
+    <string name="toggle_crop">Basculer recadrage / lecteur</string>
+    <string name="manual_crop_active">Recadrage manuel appliqué</string>
+    <string name="reset">Réinitialiser</string>
+    <string name="create_clip">Créer l\'extrait</string>
+
+    <!-- Processing / result -->
+    <string name="stage_downloading">Téléchargement</string>
+    <string name="stage_converting">Conversion</string>
+    <string name="stage_cropping">Recadrage</string>
+    <string name="stage_mixing">Mixage</string>
+    <string name="share">Partager</string>
+    <string name="delete_after_share">Supprimer le fichier après partage</string>
+    <string name="done">Terminé</string>
+
+    <!-- Carousel (TikTok/Instagram posts) -->
+    <string name="carousel_title">Partager le post</string>
+    <string name="carousel_downloading">Téléchargement du post…</string>
+    <string name="carousel_all_shared">Tous les médias ont été partagés.</string>
+    <string name="notif_channel_name">Traitement des extraits</string>
+    <string name="notif_processing">pipe.video prépare ton extrait…</string>
+
+    <!-- Settings -->
+    <string name="settings">Réglages</string>
+    <string name="settings_default_format">Format par défaut</string>
+    <string name="settings_default_delete">Supprimer après partage par défaut</string>
+    <string name="settings_default_crop">Recadrer les bordures par défaut</string>
+    <string name="settings_scroll_title">Faire défiler les titres trop longs</string>
+    <string name="scroll_title_on">Défilement du titre activé</string>
+    <string name="scroll_title_off">Défilement du titre désactivé</string>
+    <string name="settings_update_ytdlp">Mettre à jour yt-dlp</string>
+    <string name="settings_instagram">Instagram</string>
+    <string name="instagram_connect">Se connecter</string>
+    <string name="instagram_disconnect">Se déconnecter</string>
+    <string name="instagram_hint">Connecte-toi pour télécharger les posts privés ou limités.</string>
+    <string name="instagram_connected_hint">Connecté. Les posts nécessitant une connexion sont téléchargeables.</string>
+    <string name="instagram_login_title">Connexion Instagram</string>
+    <string name="instagram_connected">Connecté à Instagram</string>
+    <string name="instagram_not_logged_in">Connecte-toi d\'abord dans la page.</string>
+    <string name="save">Enregistrer</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Une erreur est survenue.</string>
+    <string name="error_no_url">Aucun lien valide détecté.</string>
+    <string name="retry">Réessayer</string>
+</resources>
