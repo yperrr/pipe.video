@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
+    <!-- Never let produced clips or the Instagram session cookies leave the
+         device through cloud backup / device transfer. -->
     <cloud-backup>
         <exclude domain="file" path="clips/" />
+        <exclude domain="file" path="instagram_cookies.txt" />
+        <exclude domain="external" path="clips/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="clips/" />
+        <exclude domain="file" path="instagram_cookies.txt" />
+        <exclude domain="external" path="clips/" />
     </device-transfer>
 </data-extraction-rules>

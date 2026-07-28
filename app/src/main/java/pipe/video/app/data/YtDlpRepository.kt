@@ -54,9 +54,15 @@ class YtDlpRepository @Inject constructor(
     private val ffmpeg: FFmpegRunner,
     private val cookies: CookiesStore,
 ) {
-    /** Adds the Instagram cookies file when the user is logged in. */
-    private fun YoutubeDLRequest.applyCookies() {
-        if (cookies.isConnected) addOption("--cookies", cookies.cookiesFile.absolutePath)
+    /**
+     * Attaches the Instagram cookies when signed in. Cookies live encrypted at
+     * rest, so this materializes a temp plaintext file: the returned file MUST be
+     * passed to [CookiesStore.shred] once the yt-dlp process has finished.
+     */
+    private fun YoutubeDLRequest.applyCookies(): File? {
+        val temp = cookies.materializeTempCookieFile() ?: return null
+        addOption("--cookies", temp.absolutePath)
+        return temp
     }
     private val initMutex = Mutex()
     @Volatile private var initialized = false
@@ -93,9 +99,13 @@ class YtDlpRepository @Inject constructor(
                     "best[acodec!=none][vcodec!=none]/18/best",
             )
             addOption("--no-playlist")
-            applyCookies()
         }
-        val info = YoutubeDL.getInstance().getInfo(request)
+        val cookieFile = request.applyCookies()
+        val info = try {
+            YoutubeDL.getInstance().getInfo(request)
+        } finally {
+            cookies.shred(cookieFile)
+        }
         val isMusic = url.contains("music.youtube.com", ignoreCase = true) ||
             info.categories?.any { it.equals("Music", ignoreCase = true) } == true
         // Auto-generated "art tracks" (still image + audio) are uploaded by
@@ -152,8 +162,8 @@ class YtDlpRepository @Inject constructor(
             )
             addOption("--force-keyframes-at-cuts")
             applyFormatOptions(format, embedTags = isMusic)
-            applyCookies()
         }
+        val cookieFile = request.applyCookies()
 
         val startedAt = System.currentTimeMillis()
         Log.i(TAG, "process start: format=$format range=${range.startMs}-${range.endMs}ms")
@@ -254,6 +264,8 @@ class YtDlpRepository @Inject constructor(
         } catch (e: Exception) {
             Log.e(TAG, "process failed after ${System.currentTimeMillis() - startedAt}ms", e)
             trySend(DownloadState.Failed(e.message ?: "Échec du traitement"))
+        } finally {
+            cookies.shred(cookieFile)
         }
         close()
         awaitClose { runCatching { YoutubeDL.getInstance().destroyProcessById(processId) } }
@@ -273,8 +285,8 @@ class YtDlpRepository @Inject constructor(
             addOption("--no-mtime")
             addOption("--autonumber-start", "1")
             addOption("-o", outputTemplate)
-            applyCookies()
         }
+        val cookieFile = request.applyCookies()
         Log.i(TAG, "downloadPost start url=$url")
         Log.i(TAG, "yt-dlp cmd: ${request.buildCommand().joinToString(" ")}")
         try {
@@ -296,6 +308,8 @@ class YtDlpRepository @Inject constructor(
         } catch (e: Exception) {
             Log.e(TAG, "downloadPost failed", e)
             trySend(DownloadState.Failed(e.message ?: "Échec du téléchargement du post"))
+        } finally {
+            cookies.shred(cookieFile)
         }
         close()
         awaitClose { runCatching { YoutubeDL.getInstance().destroyProcessById(processId) } }
@@ -322,10 +336,14 @@ class YtDlpRepository @Inject constructor(
             addOption("--sub-format", "vtt/srt/best")
             addOption("--no-playlist")
             addOption("-o", "${dir.absolutePath}/subs.%(ext)s")
-            applyCookies()
         }
-        runCatching { YoutubeDL.getInstance().execute(request) }
-            .onFailure { Log.e(TAG, "subtitle fetch failed", it) }
+        val cookieFile = request.applyCookies()
+        try {
+            runCatching { YoutubeDL.getInstance().execute(request) }
+                .onFailure { Log.e(TAG, "subtitle fetch failed", it) }
+        } finally {
+            cookies.shred(cookieFile)
+        }
         val subFile = dir.listFiles()
             ?.filter { it.extension.lowercase() in setOf("vtt", "srt") }
             ?.minByOrNull { if (it.name.contains(".fr")) 0 else 1 } // prefer French

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
+    <!-- Keep produced clips and the Instagram session cookies off cloud backups. -->
     <exclude domain="file" path="clips/" />
+    <exclude domain="file" path="instagram_cookies.txt" />
+    <exclude domain="external" path="clips/" />
 </full-backup-content>

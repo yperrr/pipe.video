@@ -34,6 +34,10 @@ captures/
 # Keystore files (do not commit signing keys)
 *.jks
 *.keystore
+keystore.properties
+
+# Release automation secrets
+.github-token
 
 # OS files
 .DS_Store

@@ -1,58 +1,127 @@
 # pipe.video
 
-Application **Android native** qui sert de « pipe » entre une source de média en ligne
-(YouTube, X/Twitter, Dailymotion…) et une app sociale (WhatsApp, Messenger…) :
+**Android app that pipes a clip from any online video straight into a chat.**
 
-1. **Colle ou partage** un lien vers l'app.
-2. **Choisis l'extrait** : poignées visuelles sur la timeline **ou saisie manuelle du timecode**
-   (`HH:MM:SS.mmm`), avec lecture de la sélection.
-3. **Choisis le format** : vidéo Full HD (1080p), vidéo réduite (480p) ou audio MP3.
-4. **Partage** le fichier produit via la feuille de partage Android — avec option
-   **« supprimer après partage »**.
+Paste (or share) a link from YouTube, X/Twitter, Instagram, TikTok, Dailymotion…,
+pick the exact moment you want, choose a format, and share it — without ever
+leaving your phone, and without hunting for timecodes.
 
-Tout se passe **sur l'appareil**, sans backend : le téléchargement et la découpe utilisent
-`yt-dlp` + `ffmpeg` embarqués ([youtubedl-android](https://github.com/JunkFood02/youtubedl-android),
-la brique de l'app *Seal*).
+Everything runs **on-device**: no backend, no account, nothing uploaded anywhere.
+Downloading and cutting use a bundled `yt-dlp` + `ffmpeg`.
+
+## Features
+
+- **Share-target integration** — hit "Share → pipe.video" from YouTube/X/… and the
+  link is picked up automatically. Timecoded links (`?t=90`) preselect the start.
+- **Precise trimming** — drag handles, type an exact `HH:MM:SS.mmm` timecode, nudge
+  by ±0.1s/±1s, or snap a bound to the current playhead. Preview matches the result.
+- **Only the clip is downloaded** — not the whole video, even for a 5s cut of a
+  2-hour stream.
+- **Output formats** — video (max available / 1080p / 720p / 480p / 360p), MP3, or
+  animated GIF. H.264 + AAC by default, for maximum compatibility with chat apps.
+- **Cropping** — automatic solid-border removal, and a manual crop with aspect-ratio
+  lock (free, 1:1, 4:3, 16:9, 16:10, foldable ratios…).
+- **GIF captions** — pull the video's own subtitles, synced cue by cue, rendered in
+  the classic meme style; drag to place and pinch to resize, right on the preview.
+- **Mix mode** — put the clip's audio over a picked photo or video.
+- **Music tracks** — auto-generated "art tracks" default to MP3 with full ID3 tags
+  and embedded cover art.
+- **Photo posts** — TikTok/Instagram carousels open in a share carousel, one item at
+  a time, each removed after sharing.
+- **Share & forget** — native Android share sheet, with an optional
+  "delete after sharing" so nothing piles up.
+- **Foldable-aware** — single pane folded, two panes unfolded, hinge-aware layout
+  (built and tested on a Galaxy Z Fold).
 
 ## Stack
 
 - Kotlin + **Jetpack Compose** (Material 3)
-- **Media3 / ExoPlayer** pour l'aperçu et le réglage de la coupe
-- **youtubedl-android** (`library` + `ffmpeg`) pour `yt-dlp`
-- **Hilt** (DI), **DataStore** (réglages), **WindowManager** + Material 3 adaptive
-  pour le support des **pliables** (Galaxy Z Fold : mono-pane plié, deux-panneaux déplié,
-  posture tabletop)
-- Partage natif via `FileProvider` + Android Sharesheet
+- **Media3 / ExoPlayer** for preview and trimming
+- **[youtubedl-android](https://github.com/JunkFood02/youtubedl-android)** for the
+  bundled `yt-dlp` and `ffmpeg`
+- **Hilt** (DI), **DataStore** (settings), **WindowManager** + Material 3 adaptive
+  for foldables
+- Native sharing through `FileProvider` + the Android Sharesheet
 
 ## Architecture
 
 ```
-app/src/main/java/video/pipe/app/
-  PipeApp.kt              Application Hilt — warm-up des binaires yt-dlp/ffmpeg
-  MainActivity.kt         Edge-to-edge, réception du lien partagé, window size class + posture
-  domain/                 Modèles (MediaInfo, OutputFormat, TrimRange, ClipResult)
-  data/                   YtDlpRepository, SettingsRepository, ClipStorage, JobBus
-  service/                ProcessingService (foreground service de traitement)
-  share/                  ShareManager (Sharesheet + suppression après partage)
-  ui/                     AppViewModel + écrans Compose (home, editor, result, settings) + foldable
+app/src/main/java/pipe/video/app/
+  PipeApp.kt              Hilt application — warms up the yt-dlp/ffmpeg binaries
+  MainActivity.kt         Edge-to-edge, incoming share links, window size + posture
+  domain/                 Models (MediaInfo, OutputFormat, TrimRange, CropRect…)
+  data/                   YtDlpRepository, FFmpegRunner, Settings, ClipStorage, cookies
+  service/                ProcessingService (foreground processing)
+  share/                  ShareManager (Sharesheet + delete-after-share)
+  ui/                     AppViewModel + Compose screens (home, editor, result,
+                          carousel, settings) + foldable support
 ```
 
-## Build & exécution
+## Build & run
 
-Prérequis : **Android Studio** (Ladybug ou plus récent), JDK 17, SDK Android 35.
+Requirements: **Android Studio** (Ladybug or newer), JDK 17, Android SDK 35.
 
 ```bash
-./gradlew assembleDebug         # construit l'APK debug
-./gradlew installDebug          # installe sur l'appareil/émulateur connecté
+./gradlew assembleDebug         # build the debug APK
+./gradlew installDebug          # install on the connected device/emulator
 ```
 
-> La première analyse de lien déclenche le déballage unique de Python/ffmpeg (fait au
-> démarrage en tâche de fond). L'APK est volumineux car les binaires natifs sont embarqués
-> par ABI (`armeabi-v7a`, `arm64-v8a`, `x86_64`).
+> The first link analysis unpacks Python/ffmpeg once (done in the background at
+> startup). The APK is large because those native binaries ship per ABI
+> (`armeabi-v7a`, `arm64-v8a`, `x86_64`).
 
-## Statut / limites
+### Instagram
 
-- **Android d'abord.** iOS n'est pas couvert (pas de `yt-dlp` on-device fiable ;
-  nécessiterait un backend).
-- Certaines vidéos (privées, restreintes par âge, géobloquées) peuvent échouer.
-- Pour un usage personnel de partage d'extraits entre amis.
+Some Instagram posts require being logged in. **Settings → Instagram → Sign in**
+opens a web view; the resulting session cookies stay in app-private storage, are
+excluded from cloud backups, and are only ever passed to the local `yt-dlp`.
+
+## Publishing a release
+
+[`scripts/release.ps1`](scripts/release.ps1) builds the release APK, tags `vX.Y.Z`,
+creates the GitHub release and attaches the APK. It uses the
+[GitHub CLI](https://cli.github.com/) — run `gh auth login` once.
+
+Optional signing key: create `keystore.properties` at the repo root (gitignored):
+
+```properties
+storeFile=release.jks
+storePassword=...
+keyAlias=pipe
+keyPassword=...
+```
+
+```powershell
+keytool -genkeypair -v -keystore release.jks -alias pipe -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Without it, release builds fall back to the debug key — installable, but not fit
+for wide distribution.
+
+```powershell
+.\scripts\release.ps1 -Version 1.1.0      # bump version, tag, build, publish
+.\scripts\release.ps1                     # release the version already in the build file
+.\scripts\release.ps1 -Version 1.2.0 -Draft -Notes "GIF support"
+```
+
+An Android Studio run configuration (**Publish GitHub Release**) is included too.
+
+## Status & limits
+
+- **Android only.** iOS isn't covered (no reliable on-device `yt-dlp`; it would need
+  a backend).
+- Some videos (private, age-restricted, geo-blocked) can fail.
+- Built as a personal tool for sharing clips with friends.
+
+## License
+
+Released under the **GNU General Public License v3.0** — see [LICENSE](LICENSE).
+This is required: the app links against
+[youtubedl-android](https://github.com/JunkFood02/youtubedl-android) (GPL-3.0) and
+ships a GPL build of FFmpeg. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+for the full component list.
+
+pipe.video downloads media on the user's own device for personal use; it doesn't
+host or redistribute any content. Respecting each platform's terms of service and
+applicable copyright is the user's responsibility. Not affiliated with YouTube,
+Instagram, TikTok, WhatsApp or any other service mentioned.
