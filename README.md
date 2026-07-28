@@ -1,127 +1,155 @@
+<div align="center">
+
 # pipe.video
 
-**Android app that pipes a clip from any online video straight into a chat.**
+**Cut a clip out of any online video and share it — entirely on your phone.**
 
-Paste (or share) a link from YouTube, X/Twitter, Instagram, TikTok, Dailymotion…,
-pick the exact moment you want, choose a format, and share it — without ever
-leaving your phone, and without hunting for timecodes.
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](#requirements)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 
-Everything runs **on-device**: no backend, no account, nothing uploaded anywhere.
-Downloading and cutting use a bundled `yt-dlp` + `ffmpeg`.
+</div>
 
-## Features
+---
 
-- **Share-target integration** — hit "Share → pipe.video" from YouTube/X/… and the
-  link is picked up automatically. Timecoded links (`?t=90`) preselect the start.
-- **Precise trimming** — drag handles, type an exact `HH:MM:SS.mmm` timecode, nudge
-  by ±0.1s/±1s, or snap a bound to the current playhead. Preview matches the result.
-- **Only the clip is downloaded** — not the whole video, even for a 5s cut of a
-  2-hour stream.
-- **Output formats** — video (max available / 1080p / 720p / 480p / 360p), MP3, or
-  animated GIF. H.264 + AAC by default, for maximum compatibility with chat apps.
-- **Cropping** — automatic solid-border removal, and a manual crop with aspect-ratio
-  lock (free, 1:1, 4:3, 16:9, 16:10, foldable ratios…).
-- **GIF captions** — pull the video's own subtitles, synced cue by cue, rendered in
-  the classic meme style; drag to place and pinch to resize, right on the preview.
-- **Mix mode** — put the clip's audio over a picked photo or video.
-- **Music tracks** — auto-generated "art tracks" default to MP3 with full ID3 tags
-  and embedded cover art.
-- **Photo posts** — TikTok/Instagram carousels open in a share carousel, one item at
-  a time, each removed after sharing.
-- **Share & forget** — native Android share sheet, with an optional
-  "delete after sharing" so nothing piles up.
-- **Foldable-aware** — single pane folded, two panes unfolded, hinge-aware layout
-  (built and tested on a Galaxy Z Fold).
+Sharing "the funny bit at 4:57" usually means sending a link and a timecode, and
+hoping the other person scrubs to the right spot. **pipe.video** removes that step:
+share a link into the app, trim the exact moment, pick a format, and send the clip
+itself.
 
-## Stack
+Everything runs **on-device** — no server, no account, nothing uploaded. Media is
+fetched and processed by a bundled `yt-dlp` and `ffmpeg`.
 
-- Kotlin + **Jetpack Compose** (Material 3)
-- **Media3 / ExoPlayer** for preview and trimming
-- **[youtubedl-android](https://github.com/JunkFood02/youtubedl-android)** for the
-  bundled `yt-dlp` and `ffmpeg`
-- **Hilt** (DI), **DataStore** (settings), **WindowManager** + Material 3 adaptive
-  for foldables
-- Native sharing through `FileProvider` + the Android Sharesheet
+## Highlights
 
-## Architecture
+- **Starts from a share.** Hit *Share → pipe.video* in YouTube, X, Instagram, TikTok
+  or your browser and the link is picked up automatically. Timecoded links (`?t=297`)
+  preselect the start point.
+- **Trim precisely.** Drag the range handles, type an exact `HH:MM:SS.mmm`, nudge by
+  ±0.1 s, or snap a bound to the current playhead. What you preview is what you get.
+- **Downloads only the clip.** A 10-second cut from a two-hour stream downloads
+  roughly ten seconds of data — not the whole video.
+- **Formats.** Video (best available, 1080p, 720p, 480p, 360p), MP3, or animated GIF.
+  H.264 + AAC by default, so clips play everywhere chat apps do.
+- **Cropping.** Automatic removal of solid letterbox bars, plus manual cropping with
+  aspect-ratio presets (free, 1:1, 4:3, 16:9, 16:10, foldable ratios).
+- **GIF captions.** Pull the video's own subtitles — each line timed to its own
+  moment — rendered meme-style. Drag to place, pinch to size, directly on the preview.
+- **Music-aware.** Auto-generated "art tracks" default to MP3 with full ID3 tags and
+  embedded cover art.
+- **Photo posts.** Instagram and TikTok carousels open as a share carousel: send items
+  one at a time, each dropped from the list once shared.
+- **Share and forget.** Native Android share sheet, with an optional *delete after
+  sharing* so clips don't pile up.
+- **Built for foldables.** Single pane folded, dual pane unfolded, hinge-aware layout.
+
+## How it works
 
 ```
-app/src/main/java/pipe/video/app/
-  PipeApp.kt              Hilt application — warms up the yt-dlp/ffmpeg binaries
-  MainActivity.kt         Edge-to-edge, incoming share links, window size + posture
-  domain/                 Models (MediaInfo, OutputFormat, TrimRange, CropRect…)
-  data/                   YtDlpRepository, FFmpegRunner, Settings, ClipStorage, cookies
-  service/                ProcessingService (foreground processing)
-  share/                  ShareManager (Sharesheet + delete-after-share)
-  ui/                     AppViewModel + Compose screens (home, editor, result,
-                          carousel, settings) + foldable support
+share / paste link
+      ↓
+  yt-dlp  ──► metadata + preview stream        (nothing downloaded yet)
+      ↓
+  trim, crop, choose a format                  (live preview)
+      ↓
+  yt-dlp  ──► downloads only the selected section
+      ↓
+  ffmpeg  ──► exact cut, crop, GIF or audio encode
+      ↓
+Android share sheet ──► WhatsApp, Messenger, …
 ```
 
-## Build & run
+Processing runs in a foreground service with per-stage progress, so backgrounding the
+app doesn't interrupt a job.
 
-Requirements: **Android Studio** (Ladybug or newer), JDK 17, Android SDK 35.
+## Requirements
+
+- Android 8.0 (API 26) or newer, `arm64-v8a` / `armeabi-v7a` / `x86_64`
+- Roughly 200 MB of storage: the app ships Python, `yt-dlp` and `ffmpeg` natively
+
+## Building
+
+Requires **Android Studio** (Ladybug or newer), **JDK 17** and **Android SDK 35**.
 
 ```bash
-./gradlew assembleDebug         # build the debug APK
-./gradlew installDebug          # install on the connected device/emulator
+git clone https://github.com/yperrr/pipe.video.git
+cd pipe.video
+./gradlew installDebug     # build and install on a connected device
 ```
 
-> The first link analysis unpacks Python/ffmpeg once (done in the background at
-> startup). The APK is large because those native binaries ship per ABI
-> (`armeabi-v7a`, `arm64-v8a`, `x86_64`).
+The first link analysis unpacks the bundled Python/ffmpeg once; this happens in the
+background at startup.
 
-### Instagram
+### Instagram sign-in
 
-Some Instagram posts require being logged in. **Settings → Instagram → Sign in**
-opens a web view; the resulting session cookies stay in app-private storage, are
-excluded from cloud backups, and are only ever passed to the local `yt-dlp`.
+Some Instagram posts require an authenticated session. **Settings → Instagram → Sign
+in** opens a web view scoped to Meta's login domains. The resulting session cookies
+are encrypted at rest with an Android Keystore key, excluded from cloud backups, and
+only ever handed to the local `yt-dlp` as a short-lived temporary file.
 
-## Publishing a release
+### Releasing
 
 [`scripts/release.ps1`](scripts/release.ps1) builds the release APK, tags `vX.Y.Z`,
-creates the GitHub release and attaches the APK. It uses the
-[GitHub CLI](https://cli.github.com/) — run `gh auth login` once.
+and publishes a GitHub release with the APK attached, using the
+[GitHub CLI](https://cli.github.com/):
 
-Optional signing key: create `keystore.properties` at the repo root (gitignored):
+```powershell
+.\scripts\release.ps1 -Version 1.1.0
+```
+
+To sign with your own key, add a (gitignored) `keystore.properties` at the repo root:
 
 ```properties
 storeFile=release.jks
-storePassword=...
+storePassword=…
 keyAlias=pipe
-keyPassword=...
+keyPassword=…
 ```
 
-```powershell
-keytool -genkeypair -v -keystore release.jks -alias pipe -keyalg RSA -keysize 2048 -validity 10000
+Without it, release builds fall back to the debug key — fine for personal installs,
+not for distribution.
+
+## Tech stack
+
+| Area | Choice |
+|---|---|
+| UI | Jetpack Compose, Material 3, adaptive layouts for foldables |
+| Playback | AndroidX Media3 / ExoPlayer |
+| Media pipeline | [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) (`yt-dlp` + `ffmpeg`) |
+| Architecture | MVVM, Hilt, Kotlin coroutines & Flow, DataStore |
+| Sharing | `FileProvider` + Android Sharesheet |
+
+```
+app/src/main/java/pipe/video/app/
+  domain/     models — media info, formats, trim range, crop, subtitle cues
+  data/       yt-dlp & ffmpeg repositories, settings, clip storage, cookies
+  service/    foreground processing service
+  share/      share sheet integration
+  ui/         Compose screens: home, editor, result, carousel, settings
 ```
 
-Without it, release builds fall back to the debug key — installable, but not fit
-for wide distribution.
+## Privacy
 
-```powershell
-.\scripts\release.ps1 -Version 1.1.0      # bump version, tag, build, publish
-.\scripts\release.ps1                     # release the version already in the build file
-.\scripts\release.ps1 -Version 1.2.0 -Draft -Notes "GIF support"
-```
-
-An Android Studio run configuration (**Publish GitHub Release**) is included too.
-
-## Status & limits
-
-- **Android only.** iOS isn't covered (no reliable on-device `yt-dlp`; it would need
-  a backend).
-- Some videos (private, age-restricted, geo-blocked) can fail.
-- Built as a personal tool for sharing clips with friends.
+pipe.video has no backend and no analytics. Links, media and settings never leave the
+device except through the share sheet, at your explicit request. Instagram cookies —
+the only sensitive data the app stores — are encrypted with a non-exportable Android
+Keystore key and excluded from backups.
 
 ## License
 
 Released under the **GNU General Public License v3.0** — see [LICENSE](LICENSE).
-This is required: the app links against
-[youtubedl-android](https://github.com/JunkFood02/youtubedl-android) (GPL-3.0) and
-ships a GPL build of FFmpeg. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
-for the full component list.
 
-pipe.video downloads media on the user's own device for personal use; it doesn't
-host or redistribute any content. Respecting each platform's terms of service and
-applicable copyright is the user's responsibility. Not affiliated with YouTube,
-Instagram, TikTok, WhatsApp or any other service mentioned.
+This is a requirement, not a preference: the app links against
+[youtubedl-android](https://github.com/JunkFood02/youtubedl-android) (GPL-3.0) and
+ships a GPL build of FFmpeg. Full component list and attributions in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Disclaimer
+
+pipe.video downloads media on your own device, for your own use. It hosts nothing and
+redistributes nothing. Respecting each platform's terms of service and applicable
+copyright is the user's responsibility.
+
+Not affiliated with, endorsed by, or sponsored by YouTube, Instagram, TikTok, X,
+Dailymotion, WhatsApp or Meta. All trademarks belong to their respective owners.
