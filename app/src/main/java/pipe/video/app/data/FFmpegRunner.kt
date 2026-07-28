@@ -3,6 +3,7 @@ package pipe.video.app.data
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import pipe.video.app.BuildConfig
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -62,7 +63,11 @@ class FFmpegRunner @Inject constructor(
             }
         }
         val exit = process.waitFor()
-        Log.d(TAG, "ffmpeg exit=$exit args=${args.joinToString(" ")}")
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "ffmpeg exit=$exit args=${args.joinToString(" ")}")
+        } else if (exit != 0) {
+            Log.w(TAG, "ffmpeg exited with $exit")
+        }
         return output.toString()
     }
 

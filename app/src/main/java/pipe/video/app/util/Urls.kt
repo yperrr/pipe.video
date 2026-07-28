@@ -17,6 +17,20 @@ fun extractUrl(text: String?): String? {
 }
 
 /**
+ * Normalizes user/shared input into a URL safe to hand to yt-dlp, or null.
+ *
+ * yt-dlp takes the URL as a command-line argument, so anything starting with `-`
+ * would be parsed as an option (`--exec …`). Since another app can push arbitrary
+ * text at us through the share sheet, only well-formed http(s) URLs get through.
+ */
+fun sanitizeMediaUrl(input: String?): String? {
+    val candidate = input?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    // Accept the raw value only if it *is* a URL; otherwise try to find one inside.
+    val url = if (URL_REGEX.matchEntire(candidate) != null) candidate else extractUrl(candidate)
+    return url?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+}
+
+/**
  * Reads a YouTube-style start offset from a URL (`?t=`, `&t=`, `&start=`) in ms.
  * Accepts plain seconds (`90`, `90s`) or `1h2m3s` notation. Returns 0 if absent.
  */

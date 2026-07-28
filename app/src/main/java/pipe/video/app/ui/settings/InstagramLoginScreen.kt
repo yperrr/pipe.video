@@ -1,8 +1,10 @@
 package pipe.video.app.ui.settings
 
+import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -28,6 +30,18 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import pipe.video.app.R
 import pipe.video.app.data.CookiesStore
 import javax.inject.Inject
+
+/** Meta domains involved in the Instagram sign-in flow. */
+private val LOGIN_HOSTS = setOf(
+    "instagram.com", "www.instagram.com", "i.instagram.com",
+    "facebook.com", "www.facebook.com", "m.facebook.com",
+)
+
+private fun isLoginDomain(uri: Uri): Boolean {
+    if (!uri.scheme.equals("https", ignoreCase = true)) return false
+    val host = uri.host?.lowercase() ?: return false
+    return host in LOGIN_HOSTS || LOGIN_HOSTS.any { host.endsWith(".$it") }
+}
 
 @HiltViewModel
 class InstagramLoginViewModel @Inject constructor(
@@ -87,7 +101,15 @@ fun InstagramLoginScreen(
                     settings.userAgentString =
                         "Mozilla/5.0 (Linux; Android 14; SM-F946B) AppleWebKit/537.36 " +
                         "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-                    webViewClient = WebViewClient()
+                    // This view exists only to sign in to Instagram: keep it pinned
+                    // to Meta's HTTPS login domains so a redirect can't turn it into
+                    // a credential-phishing surface.
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView,
+                            request: WebResourceRequest,
+                        ): Boolean = !isLoginDomain(request.url)
+                    }
                     webChromeClient = WebChromeClient()
                     loadUrl("https://www.instagram.com/accounts/login/")
                 }

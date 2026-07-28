@@ -7,6 +7,7 @@ import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import pipe.video.app.BuildConfig
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -167,11 +168,15 @@ class YtDlpRepository @Inject constructor(
 
         val startedAt = System.currentTimeMillis()
         Log.i(TAG, "process start: format=$format range=${range.startMs}-${range.endMs}ms")
-        Log.i(TAG, "yt-dlp cmd: ${request.buildCommand().joinToString(" ")}")
+        // Commands and yt-dlp output carry signed media URLs (and their tokens),
+        // so keep them out of release logs.
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "yt-dlp cmd: ${request.buildCommand().joinToString(" ")}")
+        }
 
         try {
             YoutubeDL.getInstance().execute(request, processId) { progress, etaSeconds, line ->
-                Log.d(TAG, "[yt-dlp] p=$progress eta=$etaSeconds | $line")
+                if (BuildConfig.DEBUG) Log.d(TAG, "[yt-dlp] p=$progress eta=$etaSeconds | $line")
                 // yt-dlp reports download % (negative when unknown). Post-processing
                 // lines ([Merger]/[ExtractAudio]/ffmpeg…) mean we're converting.
                 val converting = POSTPROCESS_MARKERS.any { line.contains(it, ignoreCase = true) }
@@ -287,11 +292,13 @@ class YtDlpRepository @Inject constructor(
             addOption("-o", outputTemplate)
         }
         val cookieFile = request.applyCookies()
-        Log.i(TAG, "downloadPost start url=$url")
-        Log.i(TAG, "yt-dlp cmd: ${request.buildCommand().joinToString(" ")}")
+        Log.i(TAG, "downloadPost start")
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "yt-dlp cmd: ${request.buildCommand().joinToString(" ")}")
+        }
         try {
             YoutubeDL.getInstance().execute(request, processId) { progress, eta, line ->
-                Log.d(TAG, "[yt-dlp] $line")
+                if (BuildConfig.DEBUG) Log.d(TAG, "[yt-dlp] $line")
                 trySend(DownloadState.Progress((progress / 100f).coerceIn(0f, 1f), eta, line))
             }
             val items = clipStorage.clipsDir.listFiles()

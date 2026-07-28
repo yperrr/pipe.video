@@ -35,6 +35,7 @@ import pipe.video.app.service.ProcessingService
 import pipe.video.app.util.SubtitleRenderer
 import pipe.video.app.util.isPostUrl
 import pipe.video.app.util.parseStartMs
+import pipe.video.app.util.sanitizeMediaUrl
 import java.io.File
 import javax.inject.Inject
 
@@ -190,8 +191,10 @@ class AppViewModel @Inject constructor(
     val mediaInfo: MediaInfo? get() = (_fetchState.value as? FetchState.Ready)?.info
 
     fun fetchInfo(url: String) {
-        val clean = url.trim()
-        if (clean.isEmpty()) {
+        // Only well-formed http(s) URLs reach yt-dlp: it takes the URL as a CLI
+        // argument, and shared text is attacker-controllable.
+        val clean = sanitizeMediaUrl(url)
+        if (clean == null) {
             _fetchState.value = FetchState.Error("Aucun lien valide détecté.")
             return
         }
