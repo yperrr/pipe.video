@@ -1,41 +1,41 @@
-# Notices de tiers
+# Third-party notices
 
-pipe.video embarque et utilise les composants ci-dessous. Cette page satisfait les
-obligations d'attribution correspondantes.
+pipe.video bundles and links against the components listed below. This page
+satisfies the corresponding attribution requirements.
 
-## Composants embarqués dans l'APK
+## Components bundled in the APK
 
-| Composant | Licence | Rôle |
+| Component | License | Role |
 |---|---|---|
-| [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) | **GPL-3.0** | Empaquetage de yt-dlp, Python et ffmpeg pour Android |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Unlicense (domaine public) | Extraction et téléchargement des médias |
-| [FFmpeg](https://ffmpeg.org/) | **GPL-2.0-or-later** (build GPL : inclut libx264) | Découpe, conversion, recadrage, GIF |
-| [x264](https://www.videolan.org/developers/x264.html) | GPL-2.0-or-later | Encodeur H.264 utilisé pour le ré-encodage |
-| [CPython](https://www.python.org/) | PSF License | Runtime nécessaire à yt-dlp |
+| [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) | **GPL-3.0** | Packages yt-dlp, Python and ffmpeg for Android |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Unlicense (public domain) | Media extraction and downloading |
+| [FFmpeg](https://ffmpeg.org/) | **GPL-2.0-or-later** (GPL build: includes libx264) | Trimming, conversion, cropping, GIF encoding |
+| [x264](https://www.videolan.org/developers/x264.html) | GPL-2.0-or-later | H.264 encoder used for re-encoding |
+| [CPython](https://www.python.org/) | PSF License | Runtime required by yt-dlp |
 
-> **Conséquence directe :** parce que l'application est liée à youtubedl-android
-> (GPL-3.0) et distribue un build GPL de FFmpeg, **pipe.video est distribué sous
-> GPL-3.0** — voir [LICENSE](LICENSE). Toute redistribution de l'APK doit
-> s'accompagner de l'accès au code source, ce que garantit ce dépôt public.
+> **Direct consequence:** because the app links against youtubedl-android (GPL-3.0)
+> and ships a GPL build of FFmpeg, **pipe.video is distributed under the GPL-3.0** —
+> see [LICENSE](LICENSE). Any redistribution of the APK must come with access to the
+> corresponding source code, which this repository provides.
 
-## Bibliothèques liées (non copyleft)
+## Linked libraries (non-copyleft)
 
-| Composant | Licence |
+| Component | License |
 |---|---|
 | AndroidX (Core, Lifecycle, Activity, Navigation, DataStore, Window) | Apache-2.0 |
-| Jetpack Compose + Material 3 | Apache-2.0 |
+| Jetpack Compose and Material 3 | Apache-2.0 |
 | AndroidX Media3 / ExoPlayer | Apache-2.0 |
 | Dagger Hilt | Apache-2.0 |
 | Coil | Apache-2.0 |
-| Kotlin / kotlinx.coroutines | Apache-2.0 |
+| Kotlin and kotlinx.coroutines | Apache-2.0 |
 
-## Marques et contenus
+## Trademarks and content
 
-- « YouTube », « Instagram », « TikTok », « WhatsApp » et « Messenger » sont des
-  marques de leurs détenteurs respectifs. pipe.video n'est ni affilié à, ni
-  approuvé par ces sociétés.
-- L'application ne redistribue aucun contenu : les médias sont téléchargés par
-  l'utilisateur, sur son appareil, pour son usage. Le respect des conditions
-  d'utilisation des plateformes et du droit d'auteur relève de l'utilisateur.
-- La police « Impact » n'est **pas** embarquée ; le rendu des sous-titres utilise
-  la police condensée grasse du système Android.
+- "YouTube", "Instagram", "TikTok", "X", "Dailymotion", "WhatsApp" and "Messenger"
+  are trademarks of their respective owners. pipe.video is not affiliated with,
+  endorsed by, or sponsored by any of these companies.
+- The app redistributes no content: media is downloaded by the user, on the user's
+  own device, for personal use. Complying with each platform's terms of service and
+  with applicable copyright law is the user's responsibility.
+- The "Impact" typeface is **not** bundled; subtitle rendering uses the Android
+  system's bold condensed sans-serif font.
