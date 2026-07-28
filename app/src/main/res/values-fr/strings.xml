@@ -1,0 +1,120 @@
+<resources>
+    <!-- Home -->
+    <string name="home_title">pipe.video</string>
+    <string name="home_subtitle">Colle un lien, coupe un extrait, partage-le.</string>
+    <string name="url_hint">Lien YouTube, X, Dailymotion…</string>
+    <string name="paste">Coller</string>
+    <string name="fetch">Analyser le lien</string>
+    <string name="from_share">Lien reçu par partage</string>
+
+    <!-- Trim -->
+    <string name="trim_title">Choisis l\'extrait</string>
+    <string name="start">Début</string>
+    <string name="end">Fin</string>
+    <string name="duration">Durée</string>
+    <string name="play_selection">Lire la sélection</string>
+    <string name="set_from_playhead">Définir depuis la position du lecteur</string>
+
+    <!-- Format -->
+    <string name="format_title">Format de sortie</string>
+    <string name="format_video">Vidéo</string>
+    <string name="format_mp3">Audio MP3</string>
+    <string name="format_mix">Mixer</string>
+    <string name="format_gif">GIF</string>
+    <string name="quality">Qualité</string>
+    <string name="quality_max">Max disponible</string>
+    <string name="mix_pick">Choisir une image ou une vidéo</string>
+    <string name="mix_no_input">Aucun fichier sélectionné</string>
+
+    <!-- Crop -->
+    <string name="crop_section">Recadrage</string>
+    <string name="crop_ratio">Format du cadre</string>
+    <string name="crop_ratio_free">Libre</string>
+    <string name="crop_ratio_fold">Pliant</string>
+    <string name="crop_ratio_cover">Couv.</string>
+    <string name="auto_crop">Recadrer les bordures unies</string>
+    <string name="toggle_crop">Basculer recadrage / lecteur</string>
+    <string name="manual_crop_active">Recadrage manuel appliqué</string>
+    <string name="reset">Réinitialiser</string>
+    <string name="create_clip">Créer l\'extrait</string>
+
+    <!-- GIF subtitles / caption -->
+    <string name="subtitle_section">Sous-titres</string>
+    <string name="subtitle_sync">Synchroniser les sous-titres sur le GIF</string>
+    <string name="subtitle_text">Texte affiché</string>
+    <string name="subtitle_synced_count">%1$d répliques synchronisées sur le GIF</string>
+    <string name="subtitle_adjust_hint">Position et taille : bouton sous-titres sur l\'aperçu, puis glisse pour déplacer et pince pour redimensionner.</string>
+    <string name="subtitle_placeholder">TON TEXTE ICI</string>
+    <string name="toggle_subtitle">Basculer sous-titres / lecteur</string>
+
+    <!-- Processing / result -->
+    <string name="stage_downloading">Téléchargement</string>
+    <string name="stage_converting">Conversion</string>
+    <string name="stage_cropping">Recadrage</string>
+    <string name="stage_mixing">Mixage</string>
+    <string name="share">Partager</string>
+    <string name="delete_after_share">Supprimer le fichier après partage</string>
+    <string name="done">Terminé</string>
+    <string name="size_unknown">—</string>
+    <string name="size_mb">%1$s Mo</string>
+    <string name="size_kb">%1$s Ko</string>
+    <string name="seek_seconds">%1$d s</string>
+
+    <!-- Carousel (TikTok/Instagram posts) -->
+    <string name="carousel_title">Partager le post</string>
+    <string name="carousel_downloading">Téléchargement du post…</string>
+    <string name="carousel_all_shared">Tous les médias ont été partagés.</string>
+    <string name="carousel_position">%1$d / %2$d</string>
+    <string name="notif_channel_name">Traitement des extraits</string>
+    <string name="notif_processing">pipe.video prépare ton extrait…</string>
+
+    <!-- Settings -->
+    <string name="settings">Réglages</string>
+    <string name="settings_section_language">Langue</string>
+    <string name="settings_section_output">Sortie</string>
+    <string name="settings_section_editing">Édition</string>
+    <string name="settings_section_sharing">Partage</string>
+    <string name="settings_section_maintenance">Maintenance</string>
+    <string name="settings_language">Langue de l\'application</string>
+    <string name="settings_update_hint">Met à jour le téléchargeur pour réparer les sites qui viennent de casser.</string>
+    <string name="language_system">Langue du système</string>
+    <string name="settings_default_format">Format par défaut</string>
+    <string name="settings_default_delete">Supprimer après partage par défaut</string>
+    <string name="settings_default_crop">Recadrer les bordures par défaut</string>
+    <string name="settings_scroll_title">Faire défiler les titres trop longs</string>
+    <string name="scroll_title_on">Défilement du titre activé</string>
+    <string name="scroll_title_off">Défilement du titre désactivé</string>
+    <string name="settings_update_ytdlp">Mettre à jour yt-dlp</string>
+    <string name="settings_updating">Mise à jour en cours…</string>
+    <string name="settings_instagram">Instagram</string>
+    <string name="instagram_connect">Se connecter</string>
+    <string name="instagram_disconnect">Se déconnecter</string>
+    <string name="instagram_hint">Connecte-toi pour télécharger les posts privés ou limités.</string>
+    <string name="instagram_connected_hint">Connecté. Les posts nécessitant une connexion sont téléchargeables.</string>
+    <string name="instagram_login_title">Connexion Instagram</string>
+    <string name="instagram_connected">Connecté à Instagram</string>
+    <string name="instagram_not_logged_in">Connecte-toi d\'abord dans la page.</string>
+    <string name="save">Enregistrer</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Une erreur est survenue.</string>
+    <string name="error_no_url">Aucun lien valide détecté.</string>
+    <string name="retry">Réessayer</string>
+    <string name="untitled">Sans titre</string>
+    <string name="error_preview_unavailable">Aperçu indisponible pour cette source.</string>
+    <string name="error_preview_network">Aperçu impossible : vérifie ta connexion réseau.</string>
+    <string name="error_preview_refused">La source a refusé la requête — le lien a peut-être expiré.</string>
+    <string name="error_preview_format">Ce flux n\'est pas prévisualisable, mais l\'extrait reste créable.</string>
+    <string name="error_preview_generic">Aperçu impossible.</string>
+    <string name="update_done">yt-dlp mis à jour.</string>
+    <string name="update_up_to_date">yt-dlp est déjà à jour.</string>
+    <string name="error_no_output">Fichier introuvable après traitement.</string>
+    <string name="error_no_mix_input">Choisis une image ou une vidéo à mixer.</string>
+    <string name="error_mix_failed">Échec du mixage audio/vidéo.</string>
+    <string name="error_gif_failed">Échec de la conversion GIF.</string>
+    <string name="error_processing_failed">Échec du traitement.</string>
+    <string name="error_post_empty">Aucun média trouvé dans ce post.</string>
+    <string name="error_post_failed">Échec du téléchargement du post.</string>
+    <string name="error_no_subtitles">Aucun sous-titre trouvé pour cet extrait.</string>
+    <string name="error_update_failed">Échec de la mise à jour.</string>
+</resources>

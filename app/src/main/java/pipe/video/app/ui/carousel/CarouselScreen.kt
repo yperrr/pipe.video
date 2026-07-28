@@ -114,7 +114,7 @@ fun CarouselScreen(
                     ) { page ->
                         PostItemPage(items[page])
                     }
-                    Text("${pagerState.currentPage + 1} / ${items.size}")
+                    Text(stringResource(R.string.carousel_position, pagerState.currentPage + 1, items.size))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = deleteAfter, onCheckedChange = { deleteAfter = it })

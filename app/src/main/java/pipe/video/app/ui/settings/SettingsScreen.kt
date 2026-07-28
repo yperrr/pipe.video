@@ -1,22 +1,41 @@
 package pipe.video.app.ui.settings
 
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -26,16 +45,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import pipe.video.app.R
 import pipe.video.app.domain.OutputFormat
+
+/** Languages the app ships translations for; must mirror res/xml/locales_config.xml. */
+private val LANGUAGES = listOf(
+    "" to R.string.language_system,
+    "en" to R.string.language_en,
+    "fr" to R.string.language_fr,
+    "es" to R.string.language_es,
+    "de" to R.string.language_de,
+    "it" to R.string.language_it,
+    "pt-BR" to R.string.language_pt_br,
+    "ru" to R.string.language_ru,
+    "tr" to R.string.language_tr,
+    "ar" to R.string.language_ar,
+    "hi" to R.string.language_hi,
+    "ja" to R.string.language_ja,
+    "zh-CN" to R.string.language_zh_cn,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,91 +117,177 @@ fun SettingsScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.settings_default_format), style = MaterialTheme.typography.titleMedium)
-            Column(Modifier.selectableGroup()) {
-                OutputFormat.entries.forEach { format ->
-                    FormatOption(format, settings.defaultFormat, viewModel::setDefaultFormat)
+            SettingsSection(R.string.settings_section_language, Icons.Filled.Language) {
+                LanguagePicker()
+            }
+
+            SettingsSection(R.string.settings_section_output, Icons.Filled.Movie) {
+                Text(
+                    stringResource(R.string.settings_default_format),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Column(Modifier.selectableGroup()) {
+                    OutputFormat.entries.forEach { format ->
+                        FormatOption(format, settings.defaultFormat, viewModel::setDefaultFormat)
+                    }
                 }
             }
 
-            HorizontalDivider()
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(stringResource(R.string.settings_default_delete))
-                Switch(
-                    checked = settings.deleteAfterShare,
-                    onCheckedChange = viewModel::setDeleteAfterShare,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(stringResource(R.string.settings_default_crop))
-                Switch(
+            SettingsSection(R.string.settings_section_editing, Icons.Filled.Crop) {
+                SwitchRow(
+                    label = stringResource(R.string.settings_default_crop),
                     checked = settings.autoCrop,
                     onCheckedChange = viewModel::setAutoCrop,
                 )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(stringResource(R.string.settings_scroll_title))
-                Switch(
+                SwitchRow(
+                    label = stringResource(R.string.settings_scroll_title),
                     checked = settings.scrollTitle,
                     onCheckedChange = viewModel::setScrollTitle,
                 )
             }
 
-            HorizontalDivider()
+            SettingsSection(R.string.settings_section_sharing, Icons.Filled.Share) {
+                SwitchRow(
+                    label = stringResource(R.string.settings_default_delete),
+                    checked = settings.deleteAfterShare,
+                    onCheckedChange = viewModel::setDeleteAfterShare,
+                )
+            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(stringResource(R.string.settings_instagram))
-                if (instagramConnected) {
-                    OutlinedButton(onClick = viewModel::disconnectInstagram) {
-                        Text(stringResource(R.string.instagram_disconnect))
-                    }
-                } else {
-                    OutlinedButton(onClick = onOpenInstagramLogin) {
-                        Text(stringResource(R.string.instagram_connect))
-                    }
+            SettingsSection(R.string.settings_instagram, Icons.Filled.Tune) {
+                Text(
+                    stringResource(
+                        if (instagramConnected) R.string.instagram_connected_hint
+                        else R.string.instagram_hint,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(
+                    onClick = {
+                        if (instagramConnected) viewModel.disconnectInstagram()
+                        else onOpenInstagramLogin()
+                    },
+                ) {
+                    Text(
+                        stringResource(
+                            if (instagramConnected) R.string.instagram_disconnect
+                            else R.string.instagram_connect,
+                        ),
+                    )
                 }
             }
-            Text(
-                stringResource(
-                    if (instagramConnected) R.string.instagram_connected_hint
-                    else R.string.instagram_hint,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-            )
 
-            HorizontalDivider()
-
-            OutlinedButton(
-                onClick = viewModel::updateBinary,
-                enabled = updateState !is UpdateState.Running,
-            ) {
-                Text(stringResource(R.string.settings_update_ytdlp))
+            SettingsSection(R.string.settings_section_maintenance, Icons.Filled.SystemUpdate) {
+                Text(
+                    stringResource(R.string.settings_update_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(
+                        onClick = viewModel::updateBinary,
+                        enabled = updateState !is UpdateState.Running,
+                    ) {
+                        Text(stringResource(R.string.settings_update_ytdlp))
+                    }
+                    if (updateState is UpdateState.Running) {
+                        Spacer(Modifier.width(12.dp))
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                }
+                (updateState as? UpdateState.Result)?.let {
+                    Text(it.message, style = MaterialTheme.typography.bodySmall)
+                }
             }
-            when (val s = updateState) {
-                is UpdateState.Running -> Text("Mise à jour en cours…", style = MaterialTheme.typography.bodySmall)
-                is UpdateState.Result -> Text(s.message, style = MaterialTheme.typography.bodySmall)
-                UpdateState.Idle -> Unit
+        }
+    }
+}
+
+/** A titled card grouping related settings. */
+@Composable
+private fun SettingsSection(
+    titleRes: Int,
+    icon: ImageVector,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium)
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+/**
+ * Per-app language selector. Backed by AppCompatDelegate, so the choice survives
+ * restarts and shows up in Android 13+ system settings; an empty tag means
+ * "follow the system language".
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LanguagePicker() {
+    var expanded by remember { mutableStateOf(false) }
+    val currentTag = AppCompatDelegate.getApplicationLocales()
+        .takeIf { !it.isEmpty }?.get(0)?.toLanguageTag().orEmpty()
+    // Match "fr-FR" against our "fr" entry, and "zh-CN"/"pt-BR" exactly.
+    val selected = LANGUAGES.firstOrNull { (tag, _) ->
+        tag.isNotEmpty() && (currentTag == tag || currentTag.startsWith("$tag-"))
+    } ?: LANGUAGES.first()
+
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = stringResource(selected.second),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(R.string.settings_language)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            modifier = Modifier
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .fillMaxWidth(),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            LANGUAGES.forEach { (tag, labelRes) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(labelRes)) },
+                    onClick = {
+                        AppCompatDelegate.setApplicationLocales(
+                            if (tag.isEmpty()) {
+                                LocaleListCompat.getEmptyLocaleList()
+                            } else {
+                                LocaleListCompat.forLanguageTags(tag)
+                            },
+                        )
+                        expanded = false
+                    },
+                )
             }
         }
     }
@@ -172,13 +299,21 @@ private fun FormatOption(
     selected: OutputFormat,
     onSelect: (OutputFormat) -> Unit,
 ) {
+    // Mix and GIF are not video *qualities*: label them on their own, otherwise
+    // they'd render as duplicate "Best available" / "480p" entries.
     val label = when {
+        format.isGif -> stringResource(R.string.format_gif)
+        format.isMix -> stringResource(R.string.format_mix)
         format.isAudioOnly -> stringResource(R.string.format_mp3)
-        format.maxHeight == null -> stringResource(R.string.format_video) + " · " + stringResource(R.string.quality_max)
+        format.maxHeight == null ->
+            stringResource(R.string.format_video) + " · " + stringResource(R.string.quality_max)
         else -> stringResource(R.string.format_video) + " · ${format.maxHeight}p"
     }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelect(format) }
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = format == selected, onClick = { onSelect(format) })

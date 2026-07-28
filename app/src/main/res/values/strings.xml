@@ -1,86 +1,136 @@
 <resources>
-    <string name="app_name">pipe.video</string>
+    <!-- Product name: intentionally not translated. -->
+    <string name="app_name" translatable="false">pipe.video</string>
 
     <!-- Home -->
-    <string name="home_title">pipe.video</string>
-    <string name="home_subtitle">Colle un lien, coupe un extrait, partage-le.</string>
-    <string name="url_hint">Lien YouTube, X, Dailymotion…</string>
-    <string name="paste">Coller</string>
-    <string name="fetch">Analyser le lien</string>
-    <string name="from_share">Lien reçu par partage</string>
+    <string name="home_title" translatable="false">pipe.video</string>
+    <string name="home_subtitle">Paste a link, trim a clip, share it.</string>
+    <string name="url_hint">YouTube, X, Dailymotion link…</string>
+    <string name="paste">Paste</string>
+    <string name="fetch">Analyse link</string>
+    <string name="from_share">Link received from a share</string>
 
     <!-- Trim -->
-    <string name="trim_title">Choisis l\'extrait</string>
-    <string name="start">Début</string>
-    <string name="end">Fin</string>
-    <string name="duration">Durée</string>
-    <string name="play_selection">Lire la sélection</string>
-    <string name="set_from_playhead">Définir depuis la position du lecteur</string>
+    <string name="trim_title">Pick the clip</string>
+    <string name="start">Start</string>
+    <string name="end">End</string>
+    <string name="duration">Duration</string>
+    <string name="play_selection">Play selection</string>
+    <string name="set_from_playhead">Set from the current playback position</string>
 
     <!-- Format -->
-    <string name="format_title">Format de sortie</string>
-    <string name="format_video">Vidéo</string>
-    <string name="format_mp3">Audio MP3</string>
-    <string name="format_mix">Mixer</string>
-    <string name="format_gif">GIF</string>
+    <string name="format_title">Output format</string>
+    <string name="format_video">Video</string>
+    <string name="format_mp3">MP3 audio</string>
+    <string name="format_mix">Mix</string>
+    <string name="format_gif" translatable="false">GIF</string>
+    <string name="quality">Quality</string>
+    <string name="quality_max">Best available</string>
+    <string name="mix_pick">Choose an image or a video</string>
+    <string name="mix_no_input">No file selected</string>
+
+    <!-- Crop -->
+    <string name="crop_section">Cropping</string>
+    <string name="crop_ratio">Aspect ratio</string>
+    <string name="crop_ratio_free">Free</string>
+    <string name="crop_ratio_fold">Fold</string>
+    <string name="crop_ratio_cover">Cover</string>
+    <string name="auto_crop">Trim solid borders</string>
+    <string name="toggle_crop">Switch between cropping and playback</string>
+    <string name="manual_crop_active">Manual crop applied</string>
+    <string name="reset">Reset</string>
+    <string name="create_clip">Create clip</string>
 
     <!-- GIF subtitles / caption -->
-    <string name="subtitle_section">Sous-titres</string>
-    <string name="subtitle_sync">Synchroniser les sous-titres sur le GIF</string>
-    <string name="subtitle_text">Texte affiché</string>
-    <string name="subtitle_synced_count">%1$d répliques synchronisées sur le GIF</string>
-    <string name="subtitle_adjust_hint">Position et taille : bouton sous-titres sur l\'aperçu, puis glisse pour déplacer et pince pour redimensionner.</string>
-    <string name="subtitle_placeholder">TON TEXTE ICI</string>
-    <string name="toggle_subtitle">Basculer sous-titres / lecteur</string>
-    <string name="mix_pick">Choisir une image ou une vidéo</string>
-    <string name="mix_no_input">Aucun fichier sélectionné</string>
-    <string name="quality">Qualité</string>
-    <string name="quality_max">Max disponible</string>
-    <string name="crop_section">Recadrage</string>
-    <string name="crop_ratio">Format du cadre</string>
-    <string name="auto_crop">Recadrer les bordures unies</string>
-    <string name="toggle_crop">Basculer recadrage / lecteur</string>
-    <string name="manual_crop_active">Recadrage manuel appliqué</string>
-    <string name="reset">Réinitialiser</string>
-    <string name="create_clip">Créer l\'extrait</string>
+    <string name="subtitle_section">Subtitles</string>
+    <string name="subtitle_sync">Sync subtitles onto the GIF</string>
+    <string name="subtitle_text">Caption text</string>
+    <string name="subtitle_synced_count">%1$d lines synced onto the GIF</string>
+    <string name="subtitle_adjust_hint">Position and size: tap the subtitle button on the preview, then drag to move and pinch to resize.</string>
+    <string name="subtitle_placeholder">YOUR TEXT HERE</string>
+    <string name="toggle_subtitle">Switch between subtitles and playback</string>
 
     <!-- Processing / result -->
-    <string name="stage_downloading">Téléchargement</string>
-    <string name="stage_converting">Conversion</string>
-    <string name="stage_cropping">Recadrage</string>
-    <string name="stage_mixing">Mixage</string>
-    <string name="share">Partager</string>
-    <string name="delete_after_share">Supprimer le fichier après partage</string>
-    <string name="done">Terminé</string>
+    <string name="stage_downloading">Downloading</string>
+    <string name="stage_converting">Converting</string>
+    <string name="stage_cropping">Cropping</string>
+    <string name="stage_mixing">Mixing</string>
+    <string name="stage_progress" translatable="false">%1$s · %2$d %%</string>
+    <string name="share">Share</string>
+    <string name="delete_after_share">Delete the file after sharing</string>
+    <string name="done">Done</string>
+    <string name="size_unknown" translatable="false">—</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="seek_seconds">%1$d s</string>
 
     <!-- Carousel (TikTok/Instagram posts) -->
-    <string name="carousel_title">Partager le post</string>
-    <string name="carousel_downloading">Téléchargement du post…</string>
-    <string name="carousel_all_shared">Tous les médias ont été partagés.</string>
-    <string name="notif_channel_name">Traitement des extraits</string>
-    <string name="notif_processing">pipe.video prépare ton extrait…</string>
+    <string name="carousel_title">Share the post</string>
+    <string name="carousel_downloading">Downloading the post…</string>
+    <string name="carousel_all_shared">Every item has been shared.</string>
+    <string name="carousel_position" translatable="false">%1$d / %2$d</string>
+    <string name="notif_channel_name">Clip processing</string>
+    <string name="notif_processing">pipe.video is preparing your clip…</string>
 
     <!-- Settings -->
-    <string name="settings">Réglages</string>
-    <string name="settings_default_format">Format par défaut</string>
-    <string name="settings_default_delete">Supprimer après partage par défaut</string>
-    <string name="settings_default_crop">Recadrer les bordures par défaut</string>
-    <string name="settings_scroll_title">Faire défiler les titres trop longs</string>
-    <string name="scroll_title_on">Défilement du titre activé</string>
-    <string name="scroll_title_off">Défilement du titre désactivé</string>
-    <string name="settings_update_ytdlp">Mettre à jour yt-dlp</string>
-    <string name="settings_instagram">Instagram</string>
-    <string name="instagram_connect">Se connecter</string>
-    <string name="instagram_disconnect">Se déconnecter</string>
-    <string name="instagram_hint">Connecte-toi pour télécharger les posts privés ou limités.</string>
-    <string name="instagram_connected_hint">Connecté. Les posts nécessitant une connexion sont téléchargeables.</string>
-    <string name="instagram_login_title">Connexion Instagram</string>
-    <string name="instagram_connected">Connecté à Instagram</string>
-    <string name="instagram_not_logged_in">Connecte-toi d\'abord dans la page.</string>
-    <string name="save">Enregistrer</string>
+    <string name="settings">Settings</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_section_output">Output</string>
+    <string name="settings_section_editing">Editing</string>
+    <string name="settings_section_sharing">Sharing</string>
+    <string name="settings_section_maintenance">Maintenance</string>
+    <string name="settings_language">App language</string>
+    <string name="settings_update_hint">Updates the downloader so newly broken sites start working again.</string>
+    <string name="language_system">System default</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_fr" translatable="false">Français</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_de" translatable="false">Deutsch</string>
+    <string name="language_it" translatable="false">Italiano</string>
+    <string name="language_pt_br" translatable="false">Português (Brasil)</string>
+    <string name="language_ru" translatable="false">Русский</string>
+    <string name="language_tr" translatable="false">Türkçe</string>
+    <string name="language_ar" translatable="false">العربية</string>
+    <string name="language_hi" translatable="false">हिन्दी</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_zh_cn" translatable="false">简体中文</string>
+    <string name="settings_default_format">Default format</string>
+    <string name="settings_default_delete">Delete after sharing by default</string>
+    <string name="settings_default_crop">Trim borders by default</string>
+    <string name="settings_scroll_title">Scroll overly long titles</string>
+    <string name="scroll_title_on">Title scrolling enabled</string>
+    <string name="scroll_title_off">Title scrolling disabled</string>
+    <string name="settings_update_ytdlp">Update yt-dlp</string>
+    <string name="settings_updating">Updating…</string>
+    <string name="settings_instagram" translatable="false">Instagram</string>
+    <string name="instagram_connect">Sign in</string>
+    <string name="instagram_disconnect">Sign out</string>
+    <string name="instagram_hint">Sign in to download private or restricted posts.</string>
+    <string name="instagram_connected_hint">Signed in. Posts that require an account can be downloaded.</string>
+    <string name="instagram_login_title">Instagram sign-in</string>
+    <string name="instagram_connected">Signed in to Instagram</string>
+    <string name="instagram_not_logged_in">Sign in on the page first.</string>
+    <string name="save">Save</string>
 
     <!-- Errors -->
-    <string name="error_generic">Une erreur est survenue.</string>
-    <string name="error_no_url">Aucun lien valide détecté.</string>
-    <string name="retry">Réessayer</string>
+    <string name="error_generic">Something went wrong.</string>
+    <string name="error_no_url">No valid link detected.</string>
+    <string name="retry">Retry</string>
+    <string name="untitled">Untitled</string>
+    <string name="error_preview_unavailable">Preview unavailable for this source.</string>
+    <string name="error_preview_network">Preview failed: check your network connection.</string>
+    <string name="error_preview_refused">The source refused the request — the link may have expired.</string>
+    <string name="error_preview_format">This stream can\'t be previewed, but the clip can still be created.</string>
+    <string name="error_preview_generic">Preview failed.</string>
+    <string name="update_done">yt-dlp updated.</string>
+    <string name="update_up_to_date">yt-dlp is already up to date.</string>
+    <string name="error_no_output">No file found after processing.</string>
+    <string name="error_no_mix_input">Choose an image or a video to mix.</string>
+    <string name="error_mix_failed">Audio/video mixing failed.</string>
+    <string name="error_gif_failed">GIF conversion failed.</string>
+    <string name="error_processing_failed">Processing failed.</string>
+    <string name="error_post_empty">No media found in this post.</string>
+    <string name="error_post_failed">Post download failed.</string>
+    <string name="error_no_subtitles">No subtitles found for this clip.</string>
+    <string name="error_update_failed">Update failed.</string>
 </resources>

@@ -1,0 +1,115 @@
+<resources>
+    <!-- Home -->
+    <string name="home_subtitle">Вставьте ссылку, обрежьте фрагмент и поделитесь им.</string>
+    <string name="url_hint">Ссылка YouTube, X, Dailymotion…</string>
+    <string name="paste">Вставить</string>
+    <string name="fetch">Разобрать ссылку</string>
+    <string name="from_share">Ссылка получена через «Поделиться»</string>
+
+    <!-- Trim -->
+    <string name="trim_title">Выберите фрагмент</string>
+    <string name="start">Начало</string>
+    <string name="end">Конец</string>
+    <string name="duration">Длительность</string>
+    <string name="play_selection">Воспроизвести выделение</string>
+    <string name="set_from_playhead">Установить по текущей позиции</string>
+
+    <!-- Format -->
+    <string name="format_title">Формат вывода</string>
+    <string name="format_video">Видео</string>
+    <string name="format_mp3">Аудио MP3</string>
+    <string name="format_mix">Смешать</string>
+    <string name="quality">Качество</string>
+    <string name="quality_max">Наилучшее доступное</string>
+    <string name="mix_pick">Выбрать изображение или видео</string>
+    <string name="mix_no_input">Файл не выбран</string>
+
+    <!-- Crop -->
+    <string name="crop_section">Кадрирование</string>
+    <string name="crop_ratio">Соотношение сторон</string>
+    <string name="crop_ratio_free">Свободно</string>
+    <string name="crop_ratio_fold">Складной</string>
+    <string name="crop_ratio_cover">Обложка</string>
+    <string name="auto_crop">Убрать однотонные поля</string>
+    <string name="toggle_crop">Переключить кадрирование и воспроизведение</string>
+    <string name="manual_crop_active">Ручное кадрирование применено</string>
+    <string name="reset">Сбросить</string>
+    <string name="create_clip">Создать фрагмент</string>
+
+    <!-- GIF subtitles -->
+    <string name="subtitle_section">Субтитры</string>
+    <string name="subtitle_sync">Синхронизировать субтитры в GIF</string>
+    <string name="subtitle_text">Отображаемый текст</string>
+    <string name="subtitle_synced_count">Синхронизировано строк в GIF: %1$d</string>
+    <string name="subtitle_adjust_hint">Положение и размер: нажмите кнопку субтитров на превью, затем перетаскивайте для перемещения и сводите пальцы для изменения размера.</string>
+    <string name="subtitle_placeholder">ВАШ ТЕКСТ ЗДЕСЬ</string>
+    <string name="toggle_subtitle">Переключить субтитры и воспроизведение</string>
+
+    <!-- Processing / result -->
+    <string name="stage_downloading">Загрузка</string>
+    <string name="stage_converting">Конвертация</string>
+    <string name="stage_cropping">Кадрирование</string>
+    <string name="stage_mixing">Сведение</string>
+    <string name="share">Поделиться</string>
+    <string name="delete_after_share">Удалить файл после отправки</string>
+    <string name="done">Готово</string>
+    <string name="size_mb">%1$s МБ</string>
+    <string name="size_kb">%1$s КБ</string>
+    <string name="seek_seconds">%1$d с</string>
+
+    <!-- Carousel -->
+    <string name="carousel_title">Поделиться публикацией</string>
+    <string name="carousel_downloading">Загрузка публикации…</string>
+    <string name="carousel_all_shared">Все элементы отправлены.</string>
+    <string name="notif_channel_name">Обработка фрагментов</string>
+    <string name="notif_processing">pipe.video готовит ваш фрагмент…</string>
+
+    <!-- Settings -->
+    <string name="settings">Настройки</string>
+    <string name="settings_section_language">Язык</string>
+    <string name="settings_section_output">Вывод</string>
+    <string name="settings_section_editing">Редактирование</string>
+    <string name="settings_section_sharing">Отправка</string>
+    <string name="settings_section_maintenance">Обслуживание</string>
+    <string name="settings_language">Язык приложения</string>
+    <string name="language_system">Язык системы</string>
+    <string name="settings_default_format">Формат по умолчанию</string>
+    <string name="settings_default_delete">Удалять после отправки по умолчанию</string>
+    <string name="settings_default_crop">Убирать поля по умолчанию</string>
+    <string name="settings_scroll_title">Прокручивать слишком длинные названия</string>
+    <string name="scroll_title_on">Прокрутка названия включена</string>
+    <string name="scroll_title_off">Прокрутка названия выключена</string>
+    <string name="settings_update_ytdlp">Обновить yt-dlp</string>
+    <string name="settings_updating">Обновление…</string>
+    <string name="settings_update_hint">Обновляет загрузчик, чтобы недавно сломавшиеся сайты снова заработали.</string>
+    <string name="instagram_connect">Войти</string>
+    <string name="instagram_disconnect">Выйти</string>
+    <string name="instagram_hint">Войдите, чтобы скачивать закрытые публикации.</string>
+    <string name="instagram_connected_hint">Выполнен вход. Публикации, требующие аккаунт, доступны для скачивания.</string>
+    <string name="instagram_login_title">Вход в Instagram</string>
+    <string name="instagram_connected">Выполнен вход в Instagram</string>
+    <string name="instagram_not_logged_in">Сначала войдите на странице.</string>
+    <string name="save">Сохранить</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Произошла ошибка.</string>
+    <string name="error_no_url">Действительная ссылка не найдена.</string>
+    <string name="retry">Повторить</string>
+    <string name="untitled">Без названия</string>
+    <string name="error_preview_unavailable">Предпросмотр недоступен для этого источника.</string>
+    <string name="error_preview_network">Не удалось загрузить предпросмотр: проверьте подключение к сети.</string>
+    <string name="error_preview_refused">Источник отклонил запрос — возможно, срок действия ссылки истёк.</string>
+    <string name="error_preview_format">Этот поток нельзя предпросмотреть, но фрагмент всё равно можно создать.</string>
+    <string name="error_preview_generic">Не удалось загрузить предпросмотр.</string>
+    <string name="error_no_output">После обработки файл не найден.</string>
+    <string name="error_no_mix_input">Выберите изображение или видео для смешивания.</string>
+    <string name="error_mix_failed">Не удалось смешать аудио и видео.</string>
+    <string name="error_gif_failed">Не удалось преобразовать в GIF.</string>
+    <string name="error_processing_failed">Не удалось выполнить обработку.</string>
+    <string name="error_post_empty">В этой публикации медиафайлы не найдены.</string>
+    <string name="error_post_failed">Не удалось загрузить публикацию.</string>
+    <string name="error_no_subtitles">Субтитры для этого фрагмента не найдены.</string>
+    <string name="error_update_failed">Не удалось обновить.</string>
+    <string name="update_done">yt-dlp обновлён.</string>
+    <string name="update_up_to_date">yt-dlp уже обновлён.</string>
+</resources>

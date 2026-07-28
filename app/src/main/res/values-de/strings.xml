@@ -1,0 +1,115 @@
+<resources>
+    <!-- Home -->
+    <string name="home_subtitle">Link einfügen, Ausschnitt zuschneiden, teilen.</string>
+    <string name="url_hint">YouTube-, X-, Dailymotion-Link…</string>
+    <string name="paste">Einfügen</string>
+    <string name="fetch">Link analysieren</string>
+    <string name="from_share">Über „Teilen“ empfangener Link</string>
+
+    <!-- Trim -->
+    <string name="trim_title">Ausschnitt wählen</string>
+    <string name="start">Start</string>
+    <string name="end">Ende</string>
+    <string name="duration">Dauer</string>
+    <string name="play_selection">Auswahl abspielen</string>
+    <string name="set_from_playhead">Auf aktuelle Wiedergabeposition setzen</string>
+
+    <!-- Format -->
+    <string name="format_title">Ausgabeformat</string>
+    <string name="format_video">Video</string>
+    <string name="format_mp3">MP3-Audio</string>
+    <string name="format_mix">Mischen</string>
+    <string name="quality">Qualität</string>
+    <string name="quality_max">Beste verfügbare</string>
+    <string name="mix_pick">Bild oder Video auswählen</string>
+    <string name="mix_no_input">Keine Datei ausgewählt</string>
+
+    <!-- Crop -->
+    <string name="crop_section">Zuschnitt</string>
+    <string name="crop_ratio">Seitenverhältnis</string>
+    <string name="crop_ratio_free">Frei</string>
+    <string name="crop_ratio_fold">Faltbar</string>
+    <string name="crop_ratio_cover">Cover</string>
+    <string name="auto_crop">Einfarbige Ränder entfernen</string>
+    <string name="toggle_crop">Zwischen Zuschnitt und Wiedergabe wechseln</string>
+    <string name="manual_crop_active">Manueller Zuschnitt angewendet</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="create_clip">Ausschnitt erstellen</string>
+
+    <!-- GIF subtitles -->
+    <string name="subtitle_section">Untertitel</string>
+    <string name="subtitle_sync">Untertitel im GIF synchronisieren</string>
+    <string name="subtitle_text">Angezeigter Text</string>
+    <string name="subtitle_synced_count">%1$d Zeilen im GIF synchronisiert</string>
+    <string name="subtitle_adjust_hint">Position und Größe: Untertitel-Schaltfläche in der Vorschau antippen, dann ziehen zum Verschieben und zwei Finger zum Skalieren.</string>
+    <string name="subtitle_placeholder">DEIN TEXT HIER</string>
+    <string name="toggle_subtitle">Zwischen Untertiteln und Wiedergabe wechseln</string>
+
+    <!-- Processing / result -->
+    <string name="stage_downloading">Wird heruntergeladen</string>
+    <string name="stage_converting">Wird konvertiert</string>
+    <string name="stage_cropping">Wird zugeschnitten</string>
+    <string name="stage_mixing">Wird gemischt</string>
+    <string name="share">Teilen</string>
+    <string name="delete_after_share">Datei nach dem Teilen löschen</string>
+    <string name="done">Fertig</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="seek_seconds">%1$d s</string>
+
+    <!-- Carousel -->
+    <string name="carousel_title">Beitrag teilen</string>
+    <string name="carousel_downloading">Beitrag wird heruntergeladen…</string>
+    <string name="carousel_all_shared">Alle Elemente wurden geteilt.</string>
+    <string name="notif_channel_name">Ausschnitt-Verarbeitung</string>
+    <string name="notif_processing">pipe.video bereitet deinen Ausschnitt vor…</string>
+
+    <!-- Settings -->
+    <string name="settings">Einstellungen</string>
+    <string name="settings_section_language">Sprache</string>
+    <string name="settings_section_output">Ausgabe</string>
+    <string name="settings_section_editing">Bearbeitung</string>
+    <string name="settings_section_sharing">Teilen</string>
+    <string name="settings_section_maintenance">Wartung</string>
+    <string name="settings_language">App-Sprache</string>
+    <string name="language_system">Systemsprache</string>
+    <string name="settings_default_format">Standardformat</string>
+    <string name="settings_default_delete">Standardmäßig nach dem Teilen löschen</string>
+    <string name="settings_default_crop">Ränder standardmäßig entfernen</string>
+    <string name="settings_scroll_title">Zu lange Titel scrollen</string>
+    <string name="scroll_title_on">Titel-Scrollen aktiviert</string>
+    <string name="scroll_title_off">Titel-Scrollen deaktiviert</string>
+    <string name="settings_update_ytdlp">yt-dlp aktualisieren</string>
+    <string name="settings_updating">Wird aktualisiert…</string>
+    <string name="settings_update_hint">Aktualisiert den Downloader, damit kürzlich defekte Seiten wieder funktionieren.</string>
+    <string name="instagram_connect">Anmelden</string>
+    <string name="instagram_disconnect">Abmelden</string>
+    <string name="instagram_hint">Melde dich an, um private oder eingeschränkte Beiträge herunterzuladen.</string>
+    <string name="instagram_connected_hint">Angemeldet. Beiträge, die ein Konto erfordern, können geladen werden.</string>
+    <string name="instagram_login_title">Instagram-Anmeldung</string>
+    <string name="instagram_connected">Bei Instagram angemeldet</string>
+    <string name="instagram_not_logged_in">Melde dich zuerst auf der Seite an.</string>
+    <string name="save">Speichern</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Ein Fehler ist aufgetreten.</string>
+    <string name="error_no_url">Kein gültiger Link erkannt.</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="untitled">Ohne Titel</string>
+    <string name="error_preview_unavailable">Vorschau für diese Quelle nicht verfügbar.</string>
+    <string name="error_preview_network">Vorschau fehlgeschlagen: Prüfe deine Netzwerkverbindung.</string>
+    <string name="error_preview_refused">Die Quelle hat die Anfrage abgelehnt — der Link ist möglicherweise abgelaufen.</string>
+    <string name="error_preview_format">Dieser Stream lässt sich nicht in der Vorschau abspielen, der Ausschnitt kann aber erstellt werden.</string>
+    <string name="error_preview_generic">Vorschau fehlgeschlagen.</string>
+    <string name="error_no_output">Nach der Verarbeitung wurde keine Datei gefunden.</string>
+    <string name="error_no_mix_input">Wähle ein Bild oder Video zum Mischen.</string>
+    <string name="error_mix_failed">Audio-/Video-Mischen fehlgeschlagen.</string>
+    <string name="error_gif_failed">GIF-Konvertierung fehlgeschlagen.</string>
+    <string name="error_processing_failed">Verarbeitung fehlgeschlagen.</string>
+    <string name="error_post_empty">In diesem Beitrag wurden keine Medien gefunden.</string>
+    <string name="error_post_failed">Herunterladen des Beitrags fehlgeschlagen.</string>
+    <string name="error_no_subtitles">Für diesen Ausschnitt wurden keine Untertitel gefunden.</string>
+    <string name="error_update_failed">Aktualisierung fehlgeschlagen.</string>
+    <string name="update_done">yt-dlp aktualisiert.</string>
+    <string name="update_up_to_date">yt-dlp ist bereits aktuell.</string>
+</resources>

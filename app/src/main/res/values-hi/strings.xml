@@ -1,0 +1,106 @@
+<resources>
+    <string name="home_subtitle">लिंक चिपकाएँ, क्लिप काटें, साझा करें।</string>
+    <string name="url_hint">YouTube, X, Dailymotion लिंक…</string>
+    <string name="paste">चिपकाएँ</string>
+    <string name="fetch">लिंक जाँचें</string>
+    <string name="from_share">साझा करने से मिला लिंक</string>
+
+    <string name="trim_title">क्लिप चुनें</string>
+    <string name="start">शुरुआत</string>
+    <string name="end">अंत</string>
+    <string name="duration">अवधि</string>
+    <string name="play_selection">चयन चलाएँ</string>
+    <string name="set_from_playhead">मौजूदा प्लेबैक स्थिति पर सेट करें</string>
+
+    <string name="format_title">आउटपुट फ़ॉर्मैट</string>
+    <string name="format_video">वीडियो</string>
+    <string name="format_mp3">MP3 ऑडियो</string>
+    <string name="format_mix">मिक्स</string>
+    <string name="quality">गुणवत्ता</string>
+    <string name="quality_max">उपलब्ध सर्वश्रेष्ठ</string>
+    <string name="mix_pick">छवि या वीडियो चुनें</string>
+    <string name="mix_no_input">कोई फ़ाइल नहीं चुनी गई</string>
+
+    <string name="crop_section">क्रॉप</string>
+    <string name="crop_ratio">आस्पेक्ट रेशियो</string>
+    <string name="crop_ratio_free">मुक्त</string>
+    <string name="crop_ratio_fold">फ़ोल्ड</string>
+    <string name="crop_ratio_cover">कवर</string>
+    <string name="auto_crop">एक-रंग वाले किनारे हटाएँ</string>
+    <string name="toggle_crop">क्रॉप और प्लेबैक के बीच बदलें</string>
+    <string name="manual_crop_active">मैन्युअल क्रॉप लागू है</string>
+    <string name="reset">रीसेट</string>
+    <string name="create_clip">क्लिप बनाएँ</string>
+
+    <string name="subtitle_section">उपशीर्षक</string>
+    <string name="subtitle_sync">उपशीर्षक GIF पर सिंक करें</string>
+    <string name="subtitle_text">दिखाया जाने वाला टेक्स्ट</string>
+    <string name="subtitle_synced_count">GIF पर %1$d पंक्तियाँ सिंक हुईं</string>
+    <string name="subtitle_adjust_hint">स्थिति और आकार: प्रीव्यू पर उपशीर्षक बटन दबाएँ, फिर खिसकाने के लिए खींचें और आकार बदलने के लिए पिंच करें।</string>
+    <string name="subtitle_placeholder">अपना टेक्स्ट यहाँ</string>
+    <string name="toggle_subtitle">उपशीर्षक और प्लेबैक के बीच बदलें</string>
+
+    <string name="stage_downloading">डाउनलोड हो रहा है</string>
+    <string name="stage_converting">कनवर्ट हो रहा है</string>
+    <string name="stage_cropping">क्रॉप हो रहा है</string>
+    <string name="stage_mixing">मिक्स हो रहा है</string>
+    <string name="share">साझा करें</string>
+    <string name="delete_after_share">साझा करने के बाद फ़ाइल हटाएँ</string>
+    <string name="done">हो गया</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="seek_seconds">%1$d से</string>
+
+    <string name="carousel_title">पोस्ट साझा करें</string>
+    <string name="carousel_downloading">पोस्ट डाउनलोड हो रही है…</string>
+    <string name="carousel_all_shared">सभी आइटम साझा कर दिए गए।</string>
+    <string name="notif_channel_name">क्लिप प्रोसेसिंग</string>
+    <string name="notif_processing">pipe.video आपकी क्लिप तैयार कर रहा है…</string>
+
+    <string name="settings">सेटिंग</string>
+    <string name="settings_section_language">भाषा</string>
+    <string name="settings_section_output">आउटपुट</string>
+    <string name="settings_section_editing">संपादन</string>
+    <string name="settings_section_sharing">साझाकरण</string>
+    <string name="settings_section_maintenance">रखरखाव</string>
+    <string name="settings_language">ऐप की भाषा</string>
+    <string name="language_system">सिस्टम की भाषा</string>
+    <string name="settings_default_format">डिफ़ॉल्ट फ़ॉर्मैट</string>
+    <string name="settings_default_delete">डिफ़ॉल्ट रूप से साझा करने के बाद हटाएँ</string>
+    <string name="settings_default_crop">डिफ़ॉल्ट रूप से किनारे हटाएँ</string>
+    <string name="settings_scroll_title">बहुत लंबे शीर्षक स्क्रॉल करें</string>
+    <string name="scroll_title_on">शीर्षक स्क्रॉलिंग चालू</string>
+    <string name="scroll_title_off">शीर्षक स्क्रॉलिंग बंद</string>
+    <string name="settings_update_ytdlp">yt-dlp अपडेट करें</string>
+    <string name="settings_updating">अपडेट हो रहा है…</string>
+    <string name="settings_update_hint">डाउनलोडर अपडेट करता है ताकि हाल ही में बंद हुई साइटें फिर से काम करें।</string>
+    <string name="instagram_connect">साइन इन</string>
+    <string name="instagram_disconnect">साइन आउट</string>
+    <string name="instagram_hint">निजी या प्रतिबंधित पोस्ट डाउनलोड करने के लिए साइन इन करें।</string>
+    <string name="instagram_connected_hint">साइन इन है। खाते वाली पोस्ट अब डाउनलोड हो सकती हैं।</string>
+    <string name="instagram_login_title">Instagram साइन-इन</string>
+    <string name="instagram_connected">Instagram में साइन इन हो गए</string>
+    <string name="instagram_not_logged_in">पहले पेज पर साइन इन करें।</string>
+    <string name="save">सहेजें</string>
+
+    <string name="error_generic">कुछ गड़बड़ हो गई।</string>
+    <string name="error_no_url">कोई मान्य लिंक नहीं मिला।</string>
+    <string name="retry">फिर कोशिश करें</string>
+    <string name="untitled">बिना शीर्षक</string>
+    <string name="error_preview_unavailable">इस स्रोत का प्रीव्यू उपलब्ध नहीं है।</string>
+    <string name="error_preview_network">प्रीव्यू विफल: अपना नेटवर्क कनेक्शन जाँचें।</string>
+    <string name="error_preview_refused">स्रोत ने अनुरोध अस्वीकार किया — लिंक की अवधि समाप्त हो सकती है।</string>
+    <string name="error_preview_format">इस स्ट्रीम का प्रीव्यू नहीं हो सकता, पर क्लिप फिर भी बनाई जा सकती है।</string>
+    <string name="error_preview_generic">प्रीव्यू विफल।</string>
+    <string name="error_no_output">प्रोसेसिंग के बाद कोई फ़ाइल नहीं मिली।</string>
+    <string name="error_no_mix_input">मिक्स करने के लिए छवि या वीडियो चुनें।</string>
+    <string name="error_mix_failed">ऑडियो/वीडियो मिक्सिंग विफल।</string>
+    <string name="error_gif_failed">GIF रूपांतरण विफल।</string>
+    <string name="error_processing_failed">प्रोसेसिंग विफल।</string>
+    <string name="error_post_empty">इस पोस्ट में कोई मीडिया नहीं मिला।</string>
+    <string name="error_post_failed">पोस्ट डाउनलोड विफल।</string>
+    <string name="error_no_subtitles">इस क्लिप के लिए उपशीर्षक नहीं मिले।</string>
+    <string name="error_update_failed">अपडेट विफल।</string>
+    <string name="update_done">yt-dlp अपडेट हो गया।</string>
+    <string name="update_up_to_date">yt-dlp पहले से ही अपडेट है।</string>
+</resources>

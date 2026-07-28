@@ -82,6 +82,8 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    // Backports per-app language preferences (AppCompatDelegate) below Android 13.
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

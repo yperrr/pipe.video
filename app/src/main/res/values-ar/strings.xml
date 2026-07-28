@@ -1,0 +1,106 @@
+<resources>
+    <string name="home_subtitle">الصق رابطًا، اقتطع مقطعًا، وشاركه.</string>
+    <string name="url_hint">رابط YouTube أو X أو Dailymotion…</string>
+    <string name="paste">لصق</string>
+    <string name="fetch">تحليل الرابط</string>
+    <string name="from_share">رابط وارد من المشاركة</string>
+
+    <string name="trim_title">اختر المقطع</string>
+    <string name="start">البداية</string>
+    <string name="end">النهاية</string>
+    <string name="duration">المدة</string>
+    <string name="play_selection">تشغيل التحديد</string>
+    <string name="set_from_playhead">التعيين عند موضع التشغيل الحالي</string>
+
+    <string name="format_title">صيغة الإخراج</string>
+    <string name="format_video">فيديو</string>
+    <string name="format_mp3">صوت MP3</string>
+    <string name="format_mix">مزج</string>
+    <string name="quality">الجودة</string>
+    <string name="quality_max">أفضل جودة متاحة</string>
+    <string name="mix_pick">اختر صورة أو فيديو</string>
+    <string name="mix_no_input">لم يتم اختيار أي ملف</string>
+
+    <string name="crop_section">الاقتصاص</string>
+    <string name="crop_ratio">نسبة العرض إلى الارتفاع</string>
+    <string name="crop_ratio_free">حر</string>
+    <string name="crop_ratio_fold">قابل للطي</string>
+    <string name="crop_ratio_cover">الغلاف</string>
+    <string name="auto_crop">اقتصاص الحواف أحادية اللون</string>
+    <string name="toggle_crop">التبديل بين الاقتصاص والتشغيل</string>
+    <string name="manual_crop_active">تم تطبيق اقتصاص يدوي</string>
+    <string name="reset">إعادة تعيين</string>
+    <string name="create_clip">إنشاء المقطع</string>
+
+    <string name="subtitle_section">الترجمات</string>
+    <string name="subtitle_sync">مزامنة الترجمات على صورة GIF</string>
+    <string name="subtitle_text">النص المعروض</string>
+    <string name="subtitle_synced_count">تمت مزامنة %1$d سطرًا على صورة GIF</string>
+    <string name="subtitle_adjust_hint">الموضع والحجم: اضغط زر الترجمات في المعاينة، ثم اسحب للتحريك واقرص لتغيير الحجم.</string>
+    <string name="subtitle_placeholder">نصك هنا</string>
+    <string name="toggle_subtitle">التبديل بين الترجمات والتشغيل</string>
+
+    <string name="stage_downloading">جارٍ التنزيل</string>
+    <string name="stage_converting">جارٍ التحويل</string>
+    <string name="stage_cropping">جارٍ الاقتصاص</string>
+    <string name="stage_mixing">جارٍ المزج</string>
+    <string name="share">مشاركة</string>
+    <string name="delete_after_share">حذف الملف بعد المشاركة</string>
+    <string name="done">تم</string>
+    <string name="size_mb">%1$s ميغابايت</string>
+    <string name="size_kb">%1$s كيلوبايت</string>
+    <string name="seek_seconds">%1$d ث</string>
+
+    <string name="carousel_title">مشاركة المنشور</string>
+    <string name="carousel_downloading">جارٍ تنزيل المنشور…</string>
+    <string name="carousel_all_shared">تمت مشاركة جميع العناصر.</string>
+    <string name="notif_channel_name">معالجة المقاطع</string>
+    <string name="notif_processing">‏pipe.video يحضّر مقطعك…</string>
+
+    <string name="settings">الإعدادات</string>
+    <string name="settings_section_language">اللغة</string>
+    <string name="settings_section_output">الإخراج</string>
+    <string name="settings_section_editing">التحرير</string>
+    <string name="settings_section_sharing">المشاركة</string>
+    <string name="settings_section_maintenance">الصيانة</string>
+    <string name="settings_language">لغة التطبيق</string>
+    <string name="language_system">لغة النظام</string>
+    <string name="settings_default_format">الصيغة الافتراضية</string>
+    <string name="settings_default_delete">الحذف بعد المشاركة افتراضيًا</string>
+    <string name="settings_default_crop">اقتصاص الحواف افتراضيًا</string>
+    <string name="settings_scroll_title">تمرير العناوين الطويلة جدًا</string>
+    <string name="scroll_title_on">تم تفعيل تمرير العنوان</string>
+    <string name="scroll_title_off">تم تعطيل تمرير العنوان</string>
+    <string name="settings_update_ytdlp">تحديث yt-dlp</string>
+    <string name="settings_updating">جارٍ التحديث…</string>
+    <string name="settings_update_hint">يحدّث أداة التنزيل حتى تعمل المواقع التي تعطلت مؤخرًا من جديد.</string>
+    <string name="instagram_connect">تسجيل الدخول</string>
+    <string name="instagram_disconnect">تسجيل الخروج</string>
+    <string name="instagram_hint">سجّل الدخول لتنزيل المنشورات الخاصة أو المقيّدة.</string>
+    <string name="instagram_connected_hint">تم تسجيل الدخول. يمكن الآن تنزيل المنشورات التي تتطلب حسابًا.</string>
+    <string name="instagram_login_title">تسجيل الدخول إلى Instagram</string>
+    <string name="instagram_connected">تم تسجيل الدخول إلى Instagram</string>
+    <string name="instagram_not_logged_in">سجّل الدخول من الصفحة أولًا.</string>
+    <string name="save">حفظ</string>
+
+    <string name="error_generic">حدث خطأ ما.</string>
+    <string name="error_no_url">لم يتم العثور على رابط صالح.</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="untitled">بدون عنوان</string>
+    <string name="error_preview_unavailable">المعاينة غير متاحة لهذا المصدر.</string>
+    <string name="error_preview_network">تعذّرت المعاينة: تحقق من اتصال الشبكة.</string>
+    <string name="error_preview_refused">رفض المصدر الطلب — قد تكون صلاحية الرابط منتهية.</string>
+    <string name="error_preview_format">لا يمكن معاينة هذا البث، لكن يمكن إنشاء المقطع رغم ذلك.</string>
+    <string name="error_preview_generic">تعذّرت المعاينة.</string>
+    <string name="error_no_output">لم يُعثر على أي ملف بعد المعالجة.</string>
+    <string name="error_no_mix_input">اختر صورة أو فيديو للمزج.</string>
+    <string name="error_mix_failed">فشل مزج الصوت والفيديو.</string>
+    <string name="error_gif_failed">فشل التحويل إلى GIF.</string>
+    <string name="error_processing_failed">فشلت المعالجة.</string>
+    <string name="error_post_empty">لم يُعثر على وسائط في هذا المنشور.</string>
+    <string name="error_post_failed">فشل تنزيل المنشور.</string>
+    <string name="error_no_subtitles">لم يُعثر على ترجمات لهذا المقطع.</string>
+    <string name="error_update_failed">فشل التحديث.</string>
+    <string name="update_done">تم تحديث yt-dlp.</string>
+    <string name="update_up_to_date">‏yt-dlp محدَّث بالفعل.</string>
+</resources>

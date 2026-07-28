@@ -1,0 +1,106 @@
+<resources>
+    <string name="home_subtitle">粘贴链接，剪出片段，直接分享。</string>
+    <string name="url_hint">YouTube、X、Dailymotion 链接…</string>
+    <string name="paste">粘贴</string>
+    <string name="fetch">解析链接</string>
+    <string name="from_share">通过分享收到的链接</string>
+
+    <string name="trim_title">选择片段</string>
+    <string name="start">开始</string>
+    <string name="end">结束</string>
+    <string name="duration">时长</string>
+    <string name="play_selection">播放所选片段</string>
+    <string name="set_from_playhead">设为当前播放位置</string>
+
+    <string name="format_title">输出格式</string>
+    <string name="format_video">视频</string>
+    <string name="format_mp3">MP3 音频</string>
+    <string name="format_mix">混合</string>
+    <string name="quality">画质</string>
+    <string name="quality_max">最佳可用</string>
+    <string name="mix_pick">选择图片或视频</string>
+    <string name="mix_no_input">未选择文件</string>
+
+    <string name="crop_section">裁剪</string>
+    <string name="crop_ratio">宽高比</string>
+    <string name="crop_ratio_free">自由</string>
+    <string name="crop_ratio_fold">折叠屏</string>
+    <string name="crop_ratio_cover">封面屏</string>
+    <string name="auto_crop">裁掉纯色黑边</string>
+    <string name="toggle_crop">在裁剪与播放之间切换</string>
+    <string name="manual_crop_active">已应用手动裁剪</string>
+    <string name="reset">重置</string>
+    <string name="create_clip">创建片段</string>
+
+    <string name="subtitle_section">字幕</string>
+    <string name="subtitle_sync">将字幕同步到 GIF</string>
+    <string name="subtitle_text">显示的文字</string>
+    <string name="subtitle_synced_count">已同步 %1$d 行字幕到 GIF</string>
+    <string name="subtitle_adjust_hint">位置和大小：点按预览上的字幕按钮，然后拖动移动、双指缩放调整大小。</string>
+    <string name="subtitle_placeholder">在此输入文字</string>
+    <string name="toggle_subtitle">在字幕与播放之间切换</string>
+
+    <string name="stage_downloading">正在下载</string>
+    <string name="stage_converting">正在转换</string>
+    <string name="stage_cropping">正在裁剪</string>
+    <string name="stage_mixing">正在混合</string>
+    <string name="share">分享</string>
+    <string name="delete_after_share">分享后删除文件</string>
+    <string name="done">完成</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="seek_seconds">%1$d 秒</string>
+
+    <string name="carousel_title">分享帖子</string>
+    <string name="carousel_downloading">正在下载帖子…</string>
+    <string name="carousel_all_shared">所有内容均已分享。</string>
+    <string name="notif_channel_name">片段处理</string>
+    <string name="notif_processing">pipe.video 正在准备你的片段…</string>
+
+    <string name="settings">设置</string>
+    <string name="settings_section_language">语言</string>
+    <string name="settings_section_output">输出</string>
+    <string name="settings_section_editing">编辑</string>
+    <string name="settings_section_sharing">分享</string>
+    <string name="settings_section_maintenance">维护</string>
+    <string name="settings_language">应用语言</string>
+    <string name="language_system">跟随系统语言</string>
+    <string name="settings_default_format">默认格式</string>
+    <string name="settings_default_delete">默认在分享后删除</string>
+    <string name="settings_default_crop">默认裁掉黑边</string>
+    <string name="settings_scroll_title">滚动显示过长的标题</string>
+    <string name="scroll_title_on">已开启标题滚动</string>
+    <string name="scroll_title_off">已关闭标题滚动</string>
+    <string name="settings_update_ytdlp">更新 yt-dlp</string>
+    <string name="settings_updating">正在更新…</string>
+    <string name="settings_update_hint">更新下载器，让最近失效的网站重新可用。</string>
+    <string name="instagram_connect">登录</string>
+    <string name="instagram_disconnect">退出登录</string>
+    <string name="instagram_hint">登录后即可下载私密或受限的帖子。</string>
+    <string name="instagram_connected_hint">已登录。需要账号的帖子可以下载了。</string>
+    <string name="instagram_login_title">登录 Instagram</string>
+    <string name="instagram_connected">已登录 Instagram</string>
+    <string name="instagram_not_logged_in">请先在页面中登录。</string>
+    <string name="save">保存</string>
+
+    <string name="error_generic">出现错误。</string>
+    <string name="error_no_url">未检测到有效链接。</string>
+    <string name="retry">重试</string>
+    <string name="untitled">无标题</string>
+    <string name="error_preview_unavailable">此来源无法预览。</string>
+    <string name="error_preview_network">预览失败：请检查网络连接。</string>
+    <string name="error_preview_refused">来源拒绝了请求 — 链接可能已过期。</string>
+    <string name="error_preview_format">此流无法预览，但仍可以创建片段。</string>
+    <string name="error_preview_generic">预览失败。</string>
+    <string name="error_no_output">处理后未找到文件。</string>
+    <string name="error_no_mix_input">请选择要混合的图片或视频。</string>
+    <string name="error_mix_failed">音视频混合失败。</string>
+    <string name="error_gif_failed">GIF 转换失败。</string>
+    <string name="error_processing_failed">处理失败。</string>
+    <string name="error_post_empty">此帖子中未找到媒体内容。</string>
+    <string name="error_post_failed">帖子下载失败。</string>
+    <string name="error_no_subtitles">未找到此片段的字幕。</string>
+    <string name="error_update_failed">更新失败。</string>
+    <string name="update_done">yt-dlp 已更新。</string>
+    <string name="update_up_to_date">yt-dlp 已是最新版本。</string>
+</resources>

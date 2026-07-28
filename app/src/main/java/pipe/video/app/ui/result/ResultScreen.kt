@@ -42,6 +42,7 @@ import pipe.video.app.ui.AppViewModel
 import pipe.video.app.ui.ProcessState
 import pipe.video.app.ui.editor.VideoPreview
 import java.io.File
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, UnstableApi::class)
 @Composable
@@ -91,7 +92,17 @@ fun ResultScreen(
             }
 
             Text(
-                text = humanSize(clip.sizeBytes),
+                text = when {
+                    clip.sizeBytes <= 0 -> stringResource(R.string.size_unknown)
+                    clip.sizeBytes >= 1024 * 1024 -> stringResource(
+                        R.string.size_mb,
+                        String.format(Locale.getDefault(), "%.1f", clip.sizeBytes / (1024.0 * 1024.0)),
+                    )
+                    else -> stringResource(
+                        R.string.size_kb,
+                        String.format(Locale.getDefault(), "%.0f", clip.sizeBytes / 1024.0),
+                    )
+                },
                 style = MaterialTheme.typography.bodyMedium,
             )
 
@@ -120,9 +131,3 @@ fun ResultScreen(
     }
 }
 
-private fun humanSize(bytes: Long): String {
-    if (bytes <= 0) return "—"
-    val mb = bytes / (1024.0 * 1024.0)
-    return if (mb >= 1) String.format("%.1f Mo", mb)
-    else String.format("%.0f Ko", bytes / 1024.0)
-}

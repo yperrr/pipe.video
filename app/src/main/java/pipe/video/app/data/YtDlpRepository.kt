@@ -8,6 +8,7 @@ import com.yausername.youtubedl_android.YoutubeDLRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import pipe.video.app.BuildConfig
+import pipe.video.app.R
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -80,12 +81,20 @@ class YtDlpRepository @Inject constructor(
         }
     }
 
-    /** Updates the bundled yt-dlp binary to the latest stable release. */
+    /**
+     * Updates the bundled yt-dlp binary to the latest stable release, returning a
+     * human-readable outcome (the library reports a raw enum).
+     */
     suspend fun updateBinary(): String = withContext(Dispatchers.IO) {
         ensureInitialized()
         val status = YoutubeDL.getInstance()
             .updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
-        status?.toString() ?: "UP_TO_DATE"
+        context.getString(
+            when (status) {
+                YoutubeDL.UpdateStatus.DONE -> R.string.update_done
+                else -> R.string.update_up_to_date
+            },
+        )
     }
 
     /** Resolves title/duration/thumbnail and a progressive preview URL. */
@@ -115,7 +124,7 @@ class YtDlpRepository @Inject constructor(
             info.uploader?.trim()?.endsWith("- Topic", ignoreCase = true) == true
         MediaInfo(
             sourceUrl = url,
-            title = info.title ?: "Sans titre",
+            title = info.title ?: context.getString(R.string.untitled),
             uploader = info.uploader,
             durationMs = ((info.duration.takeIf { it > 0 } ?: 0) * 1000L),
             thumbnailUrl = info.thumbnail,
@@ -188,7 +197,7 @@ class YtDlpRepository @Inject constructor(
             val produced = clipStorage.findProduced(baseName)
             if (produced == null || !produced.exists()) {
                 Log.e(TAG, "process: no output file after ${elapsed}ms")
-                trySend(DownloadState.Failed("Fichier introuvable après traitement."))
+                trySend(DownloadState.Failed(context.getString(R.string.error_no_output)))
             } else {
                 Log.i(TAG, "process done in ${elapsed}ms: ${produced.name} (${produced.length()} bytes)")
                 // Align the clip exactly on the requested window. yt-dlp can deliver
@@ -210,7 +219,7 @@ class YtDlpRepository @Inject constructor(
                 val cropped: File? = when {
                     format.isMix -> when {
                         mixInputPath == null -> {
-                            trySend(DownloadState.Failed("Aucun fichier à mixer sélectionné."))
+                            trySend(DownloadState.Failed(context.getString(R.string.error_no_mix_input)))
                             null
                         }
                         else -> {
@@ -219,7 +228,7 @@ class YtDlpRepository @Inject constructor(
                                 trySend(DownloadState.Progress(f, 0, "", JobStage.MIXING))
                             }?.also { exact.delete() }
                                 ?: run {
-                                    trySend(DownloadState.Failed("Échec du mixage audio/vidéo."))
+                                    trySend(DownloadState.Failed(context.getString(R.string.error_mix_failed)))
                                     null
                                 }
                         }
@@ -248,7 +257,7 @@ class YtDlpRepository @Inject constructor(
                         }
                         gifCaptions.forEach { File(it.path).delete() }
                         gif ?: run {
-                            trySend(DownloadState.Failed("Échec de la conversion GIF."))
+                            trySend(DownloadState.Failed(context.getString(R.string.error_gif_failed)))
                             null
                         }
                     }
@@ -268,7 +277,7 @@ class YtDlpRepository @Inject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "process failed after ${System.currentTimeMillis() - startedAt}ms", e)
-            trySend(DownloadState.Failed(e.message ?: "Échec du traitement"))
+            trySend(DownloadState.Failed(e.message ?: context.getString(R.string.error_processing_failed)))
         } finally {
             cookies.shred(cookieFile)
         }
@@ -308,13 +317,13 @@ class YtDlpRepository @Inject constructor(
                 .orEmpty()
             Log.i(TAG, "downloadPost produced ${items.size} items")
             if (items.isEmpty()) {
-                trySend(DownloadState.Failed("Aucun média trouvé dans ce post."))
+                trySend(DownloadState.Failed(context.getString(R.string.error_post_empty)))
             } else {
                 trySend(DownloadState.DonePost(items))
             }
         } catch (e: Exception) {
             Log.e(TAG, "downloadPost failed", e)
-            trySend(DownloadState.Failed(e.message ?: "Échec du téléchargement du post"))
+            trySend(DownloadState.Failed(e.message ?: context.getString(R.string.error_post_failed)))
         } finally {
             cookies.shred(cookieFile)
         }

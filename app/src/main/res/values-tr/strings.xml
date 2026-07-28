@@ -1,0 +1,106 @@
+<resources>
+    <string name="home_subtitle">Bir bağlantı yapıştır, bir klip kırp, paylaş.</string>
+    <string name="url_hint">YouTube, X, Dailymotion bağlantısı…</string>
+    <string name="paste">Yapıştır</string>
+    <string name="fetch">Bağlantıyı çözümle</string>
+    <string name="from_share">Paylaşımdan alınan bağlantı</string>
+
+    <string name="trim_title">Klibi seç</string>
+    <string name="start">Başlangıç</string>
+    <string name="end">Bitiş</string>
+    <string name="duration">Süre</string>
+    <string name="play_selection">Seçimi oynat</string>
+    <string name="set_from_playhead">Geçerli oynatma konumuna ayarla</string>
+
+    <string name="format_title">Çıkış biçimi</string>
+    <string name="format_video">Video</string>
+    <string name="format_mp3">MP3 ses</string>
+    <string name="format_mix">Karıştır</string>
+    <string name="quality">Kalite</string>
+    <string name="quality_max">Mevcut en iyi</string>
+    <string name="mix_pick">Bir görsel veya video seç</string>
+    <string name="mix_no_input">Dosya seçilmedi</string>
+
+    <string name="crop_section">Kırpma</string>
+    <string name="crop_ratio">En boy oranı</string>
+    <string name="crop_ratio_free">Serbest</string>
+    <string name="crop_ratio_fold">Katlanabilir</string>
+    <string name="crop_ratio_cover">Kapak</string>
+    <string name="auto_crop">Düz kenarlıkları kırp</string>
+    <string name="toggle_crop">Kırpma ve oynatma arasında geçiş yap</string>
+    <string name="manual_crop_active">Elle kırpma uygulandı</string>
+    <string name="reset">Sıfırla</string>
+    <string name="create_clip">Klip oluştur</string>
+
+    <string name="subtitle_section">Altyazılar</string>
+    <string name="subtitle_sync">Altyazıları GIF üzerinde eşitle</string>
+    <string name="subtitle_text">Gösterilen metin</string>
+    <string name="subtitle_synced_count">GIF üzerinde %1$d satır eşitlendi</string>
+    <string name="subtitle_adjust_hint">Konum ve boyut: önizlemedeki altyazı düğmesine dokun, ardından taşımak için sürükle, boyutlandırmak için parmaklarını sıkıştır.</string>
+    <string name="subtitle_placeholder">METNİN BURAYA</string>
+    <string name="toggle_subtitle">Altyazı ve oynatma arasında geçiş yap</string>
+
+    <string name="stage_downloading">İndiriliyor</string>
+    <string name="stage_converting">Dönüştürülüyor</string>
+    <string name="stage_cropping">Kırpılıyor</string>
+    <string name="stage_mixing">Karıştırılıyor</string>
+    <string name="share">Paylaş</string>
+    <string name="delete_after_share">Paylaştıktan sonra dosyayı sil</string>
+    <string name="done">Bitti</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_kb">%1$s kB</string>
+    <string name="seek_seconds">%1$d sn</string>
+
+    <string name="carousel_title">Gönderiyi paylaş</string>
+    <string name="carousel_downloading">Gönderi indiriliyor…</string>
+    <string name="carousel_all_shared">Tüm ögeler paylaşıldı.</string>
+    <string name="notif_channel_name">Klip işleme</string>
+    <string name="notif_processing">pipe.video klibini hazırlıyor…</string>
+
+    <string name="settings">Ayarlar</string>
+    <string name="settings_section_language">Dil</string>
+    <string name="settings_section_output">Çıkış</string>
+    <string name="settings_section_editing">Düzenleme</string>
+    <string name="settings_section_sharing">Paylaşım</string>
+    <string name="settings_section_maintenance">Bakım</string>
+    <string name="settings_language">Uygulama dili</string>
+    <string name="language_system">Sistem dili</string>
+    <string name="settings_default_format">Varsayılan biçim</string>
+    <string name="settings_default_delete">Varsayılan olarak paylaştıktan sonra sil</string>
+    <string name="settings_default_crop">Varsayılan olarak kenarlıkları kırp</string>
+    <string name="settings_scroll_title">Çok uzun başlıkları kaydır</string>
+    <string name="scroll_title_on">Başlık kaydırma açık</string>
+    <string name="scroll_title_off">Başlık kaydırma kapalı</string>
+    <string name="settings_update_ytdlp">yt-dlp\'yi güncelle</string>
+    <string name="settings_updating">Güncelleniyor…</string>
+    <string name="settings_update_hint">Yeni bozulan siteler tekrar çalışsın diye indiriciyi günceller.</string>
+    <string name="instagram_connect">Giriş yap</string>
+    <string name="instagram_disconnect">Çıkış yap</string>
+    <string name="instagram_hint">Gizli veya kısıtlı gönderileri indirmek için giriş yap.</string>
+    <string name="instagram_connected_hint">Giriş yapıldı. Hesap gerektiren gönderiler indirilebilir.</string>
+    <string name="instagram_login_title">Instagram girişi</string>
+    <string name="instagram_connected">Instagram\'a giriş yapıldı</string>
+    <string name="instagram_not_logged_in">Önce sayfadan giriş yap.</string>
+    <string name="save">Kaydet</string>
+
+    <string name="error_generic">Bir hata oluştu.</string>
+    <string name="error_no_url">Geçerli bağlantı bulunamadı.</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="untitled">Başlıksız</string>
+    <string name="error_preview_unavailable">Bu kaynak için önizleme kullanılamıyor.</string>
+    <string name="error_preview_network">Önizleme başarısız: ağ bağlantını denetle.</string>
+    <string name="error_preview_refused">Kaynak isteği reddetti — bağlantının süresi dolmuş olabilir.</string>
+    <string name="error_preview_format">Bu akış önizlenemiyor, ancak klip yine de oluşturulabilir.</string>
+    <string name="error_preview_generic">Önizleme başarısız.</string>
+    <string name="error_no_output">İşlemden sonra dosya bulunamadı.</string>
+    <string name="error_no_mix_input">Karıştırmak için bir görsel veya video seç.</string>
+    <string name="error_mix_failed">Ses/video karıştırma başarısız.</string>
+    <string name="error_gif_failed">GIF dönüştürme başarısız.</string>
+    <string name="error_processing_failed">İşlem başarısız.</string>
+    <string name="error_post_empty">Bu gönderide medya bulunamadı.</string>
+    <string name="error_post_failed">Gönderi indirme başarısız.</string>
+    <string name="error_no_subtitles">Bu klip için altyazı bulunamadı.</string>
+    <string name="error_update_failed">Güncelleme başarısız.</string>
+    <string name="update_done">yt-dlp güncellendi.</string>
+    <string name="update_up_to_date">yt-dlp zaten güncel.</string>
+</resources>

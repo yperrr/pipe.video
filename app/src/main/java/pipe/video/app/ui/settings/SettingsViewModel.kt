@@ -1,8 +1,11 @@
 package pipe.video.app.ui.settings
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import pipe.video.app.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +26,7 @@ sealed interface UpdateState {
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository,
     private val ytDlp: YtDlpRepository,
     private val cookies: CookiesStore,
@@ -65,7 +69,7 @@ class SettingsViewModel @Inject constructor(
         _updateState.value = UpdateState.Running
         viewModelScope.launch {
             val message = runCatching { ytDlp.updateBinary() }
-                .getOrElse { it.message ?: "Échec de la mise à jour" }
+                .getOrElse { it.message ?: context.getString(R.string.error_update_failed) }
             _updateState.value = UpdateState.Result(message)
         }
     }

@@ -104,6 +104,28 @@ import pipe.video.app.ui.foldable.DevicePosture
 /** What the preview surface is currently used for. */
 private enum class PreviewMode { PLAYER, CROP, SUBTITLE }
 
+/**
+ * Maps an ExoPlayer failure to something a user can act on — the raw
+ * `ERROR_CODE_*` name means nothing outside a debugger.
+ */
+private fun playbackErrorMessage(error: PlaybackException): Int = when (error.errorCode) {
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+    -> R.string.error_preview_network
+
+    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+    PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
+    -> R.string.error_preview_refused
+
+    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+    -> R.string.error_preview_format
+
+    else -> R.string.error_preview_generic
+}
+
 @OptIn(
     ExperimentalMaterial3Api::class,
     UnstableApi::class,
@@ -146,15 +168,16 @@ fun EditorScreen(
             .build()
     }
     var playSelectionTrigger by remember { mutableIntStateOf(0) }
+    val previewUnavailable = stringResource(R.string.error_preview_unavailable)
     var previewError by remember {
-        mutableStateOf(if (info?.previewUrl == null) "Aperçu indisponible pour cette source." else null)
+        mutableStateOf(if (info?.previewUrl == null) previewUnavailable else null)
     }
 
     // Bind the preview stream once; release the player when leaving the screen.
     DisposableEffect(Unit) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                previewError = "Lecture impossible : ${error.errorCodeName}"
+                previewError = context.getString(playbackErrorMessage(error))
             }
         }
         player.addListener(listener)
@@ -414,7 +437,7 @@ fun EditorScreen(
                                 cropRatio = it
                                 previewMode = PreviewMode.CROP
                             }
-                            RatioButton("Libre", null, cropRatio) { pick(null) }
+                            RatioButton(stringResource(R.string.crop_ratio_free), null, cropRatio) { pick(null) }
                             RatioButton("1:1", 1f, cropRatio) { pick(1f) }
                             RatioButton("4:3", 4f / 3f, cropRatio) { pick(4f / 3f) }
                             RatioButton("3:4", 3f / 4f, cropRatio) { pick(3f / 4f) }
@@ -422,8 +445,8 @@ fun EditorScreen(
                             RatioButton("9:16", 9f / 16f, cropRatio) { pick(9f / 16f) }
                             RatioButton("16:10", 16f / 10f, cropRatio) { pick(16f / 10f) }
                             // Galaxy Z Fold 5 screens (less common) at the end.
-                            RatioButton("Pliant", 2176f / 1812f, cropRatio) { pick(2176f / 1812f) }
-                            RatioButton("Couv.", 2316f / 904f, cropRatio) { pick(2316f / 904f) }
+                            RatioButton(stringResource(R.string.crop_ratio_fold), 2176f / 1812f, cropRatio) { pick(2176f / 1812f) }
+                            RatioButton(stringResource(R.string.crop_ratio_cover), 2316f / 904f, cropRatio) { pick(2316f / 904f) }
                         }
                         if (!cropRect.isFullFrame) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -590,7 +613,7 @@ private fun EditorBottomBar(
                     },
                 )
                 Text(
-                    text = if (hasPct) "$label · ${(f * 100).toInt()} %" else "$label…",
+                    text = if (hasPct) stringResource(R.string.stage_progress, label, (f * 100).toInt()) else "$label…",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -683,7 +706,7 @@ private fun SeekBadge(forward: Boolean) {
                 contentDescription = null,
                 tint = Color.White,
             )
-            Text("10 s", color = Color.White, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.seek_seconds, 10), color = Color.White, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

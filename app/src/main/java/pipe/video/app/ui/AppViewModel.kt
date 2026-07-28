@@ -24,6 +24,7 @@ import pipe.video.app.data.JobStage
 import pipe.video.app.data.SettingsRepository
 import pipe.video.app.data.Settings
 import pipe.video.app.data.YtDlpRepository
+import pipe.video.app.R
 import pipe.video.app.domain.ClipResult
 import pipe.video.app.domain.CropRect
 import pipe.video.app.domain.MediaInfo
@@ -147,7 +148,7 @@ class AppViewModel @Inject constructor(
             _subtitleCues.value = cues.orEmpty()
             _subtitleText.value = cues.orEmpty().joinToString(" ") { it.text }
             if (cues.isNullOrEmpty()) {
-                _processState.value = ProcessState.Error("Aucun sous-titre trouvé pour cet extrait.")
+                _processState.value = ProcessState.Error(context.getString(R.string.error_no_subtitles))
             }
             _subsLoading.value = false
         }
@@ -195,7 +196,7 @@ class AppViewModel @Inject constructor(
         // argument, and shared text is attacker-controllable.
         val clean = sanitizeMediaUrl(url)
         if (clean == null) {
-            _fetchState.value = FetchState.Error("Aucun lien valide détecté.")
+            _fetchState.value = FetchState.Error(context.getString(R.string.error_no_url))
             return
         }
         _fetchState.value = FetchState.Loading
@@ -228,7 +229,7 @@ class AppViewModel @Inject constructor(
                     if (isPostUrl(clean)) {
                         startPostDownload(clean)
                     } else {
-                        _fetchState.value = FetchState.Error(e.message ?: "Lien illisible.")
+                        _fetchState.value = FetchState.Error(e.message ?: context.getString(R.string.error_generic))
                     }
                 }
         }
@@ -255,7 +256,7 @@ class AppViewModel @Inject constructor(
     fun produceClip() {
         val info = mediaInfo ?: return
         if (_format.value.isMix && _mixInputPath.value == null) {
-            _processState.value = ProcessState.Error("Choisis une image ou une vidéo à mixer.")
+            _processState.value = ProcessState.Error(context.getString(R.string.error_no_mix_input))
             return
         }
         val range = _trimRange.value
