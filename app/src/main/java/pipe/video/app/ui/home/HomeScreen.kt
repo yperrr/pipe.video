@@ -1,5 +1,7 @@
 package pipe.video.app.ui.home
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,7 +36,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import pipe.video.app.R
 import pipe.video.app.ui.AppViewModel
 import pipe.video.app.ui.FetchState
+import pipe.video.app.ui.theme.LogoBlue
+import pipe.video.app.ui.theme.LogoBlue80
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,7 +73,7 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.home_title)) },
+                title = { },
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
@@ -80,62 +87,82 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = stringResource(R.string.home_subtitle),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(0.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.url_hint)) },
-                    isError = fetchState is FetchState.Error,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Go,
-                    ),
-                    keyboardActions = KeyboardActions(onGo = { appViewModel.fetchInfo(url) }),
-                )
-                Spacer(Modifier.width(8.dp))
-                IconButton(onClick = {
-                    clipboard.getText()?.text?.let { url = it }
-                }) {
-                    Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.paste))
-                }
-            }
-
-            (fetchState as? FetchState.Error)?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = it.message,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            Button(
-                onClick = { appViewModel.fetchInfo(url) },
-                enabled = fetchState !is FetchState.Loading && url.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (fetchState is FetchState.Loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.height(18.dp).width(18.dp),
-                        strokeWidth = 2.dp,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                }
-                Text(stringResource(R.string.fetch))
+                val logoColor = if (isSystemInDarkTheme()) LogoBlue80 else LogoBlue
+                Image(
+                    painter = painterResource(R.drawable.logo_pipe_video),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(logoColor),
+                    modifier = Modifier.size(64.dp),
+                )
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    text = stringResource(R.string.home_subtitle),
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = url,
+                        onValueChange = { url = it },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.url_hint)) },
+                        isError = fetchState is FetchState.Error,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Go,
+                        ),
+                        keyboardActions = KeyboardActions(onGo = { appViewModel.fetchInfo(url) }),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    IconButton(onClick = {
+                        clipboard.getText()?.text?.let { url = it }
+                    }) {
+                        Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.paste))
+                    }
+                }
+
+                (fetchState as? FetchState.Error)?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = it.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                Button(
+                    onClick = { appViewModel.fetchInfo(url) },
+                    enabled = fetchState !is FetchState.Loading && url.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (fetchState is FetchState.Loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.height(18.dp).width(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Text(stringResource(R.string.fetch))
+                }
+            }
+
+            Spacer(Modifier.height(0.dp))
         }
     }
 }

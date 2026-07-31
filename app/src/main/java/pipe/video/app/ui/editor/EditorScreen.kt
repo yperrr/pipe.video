@@ -128,10 +128,11 @@ private fun playbackErrorMessage(error: PlaybackException): Int = when (error.er
 
 @OptIn(
     ExperimentalMaterial3Api::class,
-    UnstableApi::class,
     ExperimentalFoundationApi::class,
     ExperimentalLayoutApi::class,
 )
+// Media3's UnstableApi uses androidx's RequiresOptIn, not Kotlin's.
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun EditorScreen(
     appViewModel: AppViewModel,

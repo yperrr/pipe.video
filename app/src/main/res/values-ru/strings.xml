@@ -1,4 +1,8 @@
 <resources>
+    <!-- Splash -->
+    <string name="splash_version">Версия %1$s</string>
+    <string name="splash_build">Сборка %1$s</string>
+
     <!-- Home -->
     <string name="home_subtitle">Вставьте ссылку, обрежьте фрагмент и поделитесь им.</string>
     <string name="url_hint">Ссылка YouTube, X, Dailymotion…</string>

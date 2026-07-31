@@ -27,6 +27,19 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
+        // Build number shown by the splash screen: the CI-provided one, else the
+        // git commit count, else the versionCode (source archive with no .git).
+        val commitCount = runCatching {
+            providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }
+                .standardOutput.asText.get().trim()
+        }.getOrNull()?.takeIf { it.isNotEmpty() }
+        val buildNumber = (
+            System.getenv("BUILD_NUMBER")?.takeIf { it.isNotBlank() }
+                ?: commitCount
+                ?: (versionCode ?: 1).toString()
+            ).padStart(5, '0')
+        buildConfigField("String", "BUILD_NUMBER", "\"$buildNumber\"")
+
         // youtubedl-android bundles native Python/ffmpeg per-ABI. Limit to the
         // common phone ABIs to keep the APK reasonable.
         ndk {

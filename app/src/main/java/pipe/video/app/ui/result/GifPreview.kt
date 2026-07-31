@@ -1,3 +1,8 @@
+// android.graphics.Movie is deprecated, but it is the only GIF API that can seek
+// to an arbitrary timestamp — AnimatedImageDrawable only plays start-to-finish,
+// which would rule out the ±10 frame controls below.
+@file:Suppress("DEPRECATION")
+
 package pipe.video.app.ui.result
 
 import android.graphics.Movie
@@ -45,7 +50,6 @@ private const val TICK_MS = 33
  * Uses [Movie], which allows seeking to an arbitrary timestamp — something the
  * modern animated-drawable APIs don't expose.
  */
-@Suppress("DEPRECATION")
 @Composable
 fun GifPreview(path: String, modifier: Modifier = Modifier) {
     val movie = remember(path) { runCatching { Movie.decodeFile(path) }.getOrNull() }

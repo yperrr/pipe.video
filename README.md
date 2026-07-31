@@ -88,6 +88,26 @@ in** opens a web view scoped to Meta's login domains. The resulting session cook
 are encrypted at rest with an Android Keystore key, excluded from cloud backups, and
 only ever handed to the local `yt-dlp` as a short-lived temporary file.
 
+### Logo
+
+The app logo lives twice: as the drawable the app actually renders
+([`app/src/main/res/drawable/logo_pipe_video.xml`](app/src/main/res/drawable/logo_pipe_video.xml))
+and as an editable source next to it ([`docs/branding/`](docs/branding)).
+[`scripts/vector-convert.ps1`](scripts/vector-convert.ps1) converts between the two,
+in either direction — the direction is inferred from the input extension:
+
+```powershell
+# drawable -> SVG, to open in Illustrator / Figma / Inkscape
+.\scripts\vector-convert.ps1 app\src\main\res\drawable\logo_pipe_video.xml -OutFile docs\branding\logo_pipe_video.svg -Force
+
+# edited SVG -> drawable
+.\scripts\vector-convert.ps1 docs\branding\logo_pipe_video.svg -OutFile app\src\main\res\drawable\logo_pipe_video.xml -SizeDp 96 -Force
+```
+
+Paths, fills, strokes and `<group>` transforms are handled. Gradients, clip-paths and
+non-path shapes (`<rect>`, `<circle>`, `<text>`, …) are reported and skipped, so
+flatten them to paths in the editor first.
+
 ### Releasing
 
 [`scripts/release.ps1`](scripts/release.ps1) builds the release APK, tags `vX.Y.Z`,

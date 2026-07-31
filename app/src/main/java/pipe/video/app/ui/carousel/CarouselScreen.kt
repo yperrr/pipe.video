@@ -52,7 +52,8 @@ import pipe.video.app.ui.ProcessState
 import pipe.video.app.ui.editor.VideoPreview
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class, UnstableApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun CarouselScreen(
     appViewModel: AppViewModel,

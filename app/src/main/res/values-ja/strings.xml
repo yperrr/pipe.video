@@ -1,4 +1,6 @@
 <resources>
+    <string name="splash_version">バージョン %1$s</string>
+    <string name="splash_build">ビルド %1$s</string>
     <string name="home_subtitle">リンクを貼り、切り抜いて、共有。</string>
     <string name="url_hint">YouTube、X、Dailymotion のリンク…</string>
     <string name="paste">貼り付け</string>

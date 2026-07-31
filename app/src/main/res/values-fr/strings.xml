@@ -1,4 +1,8 @@
 <resources>
+    <!-- Splash -->
+    <string name="splash_version">Version %1$s</string>
+    <string name="splash_build">Build n° %1$s</string>
+
     <!-- Home -->
     <string name="home_title">pipe.video</string>
     <string name="home_subtitle">Colle un lien, coupe un extrait, partage-le.</string>
