@@ -139,10 +139,12 @@ private fun SplashContent(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.graphicsLayer {
+                // During reveal, shift left to prevent clipping of the emerging text
+                val revealShift = -((titleWidth + TitleGap) / 2).toPx() * (1f - reveal) * fit
                 // Centring the row puts the logo off to the right by half of the
                 // wordmark slot; pull it back so the logo owns the middle of the
                 // screen until the deployment slides the lockup into place.
-                translationX = -((titleWidth + TitleGap) / 2).toPx() * fit * (1f - deploy)
+                translationX = revealShift - ((titleWidth + TitleGap) / 2).toPx() * fit * (1f - deploy)
                 scaleX = fit
                 scaleY = fit
             },

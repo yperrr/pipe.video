@@ -42,8 +42,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import pipe.video.app.R
+import pipe.video.app.ui.theme.MatrixSansRaster
 import pipe.video.app.ui.AppViewModel
 import pipe.video.app.ui.FetchState
 import pipe.video.app.ui.theme.LogoBlue
@@ -96,12 +99,34 @@ fun HomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val logoColor = if (isSystemInDarkTheme()) LogoBlue80 else LogoBlue
-                Image(
-                    painter = painterResource(R.drawable.logo_pipe_video),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(logoColor),
-                    modifier = Modifier.size(64.dp),
-                )
+                
+                // Logo with text behind it (like in splash final frame)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    // Text behind logo with reduced opacity
+                    Text(
+                        text = stringResource(R.string.app_name).uppercase(),
+                        style = TextStyle(
+                            fontFamily = MatrixSansRaster,
+                            fontSize = 24.sp,
+                            letterSpacing = 0.8.sp,
+                            color = logoColor.copy(alpha = 0.15f),
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                    Image(
+                        painter = painterResource(R.drawable.logo_pipe_video),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(logoColor),
+                        modifier = Modifier.size(64.dp),
+                    )
+                }
+                
                 Spacer(Modifier.height(24.dp))
                 Text(
                     text = stringResource(R.string.home_subtitle),
