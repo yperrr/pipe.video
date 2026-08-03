@@ -24,6 +24,19 @@
 .PARAMETER Force
     Overwrite the output file if it already exists.
 
+.PARAMETER Preview
+    Also rasterise the generated file to a PNG, so you can eyeball the result.
+    Rendering goes through headless Edge/Chrome; a generated VectorDrawable is
+    converted back to SVG first, which doubles as a round-trip check.
+
+.PARAMETER PreviewOut
+    Where to write that PNG. Defaults to "<generated>_preview.png", except when
+    the generated file lives under res/ — a stray PNG there would be compiled in
+    as a drawable, so it is written next to the input file instead.
+
+.PARAMETER PreviewSize
+    Pixel size of the square preview. Default 1024.
+
 .EXAMPLE
     .\scripts\vector-convert.ps1 app\src\main\res\drawable\logo_pipe_video.xml -OutFile docs\branding\logo_pipe_video.svg
 
@@ -35,7 +48,10 @@ param(
     [Parameter(Mandatory, Position = 0)][string]$Path,
     [string]$OutFile,
     [double]$SizeDp = 96,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$Preview,
+    [string]$PreviewOut,
+    [int]$PreviewSize = 1024
 )
 
 $ErrorActionPreference = 'Stop'
@@ -351,6 +367,89 @@ function Convert-SvgToXml($inPath, $outPath, $sizeDp) {
     Ok "$script:pathCount path(s) -> $outPath"
 }
 
+# --- Preview -----------------------------------------------------------------
+
+function Find-Browser {
+    foreach ($name in 'msedge', 'chrome') {
+        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        if ($cmd) { return $cmd.Source }
+    }
+    $candidates = @(
+        "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+        "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
+        "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
+        "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe"
+    )
+    foreach ($c in $candidates) { if (Test-Path $c) { return $c } }
+    return $null
+}
+
+<#
+    Rasterises $Generated to a PNG. VectorDrawables can't be rendered directly,
+    so they are converted back to a temporary SVG first — which also proves the
+    generated XML round-trips cleanly.
+#>
+function New-Preview {
+    param(
+        [Parameter(Mandatory)][string]$Generated,
+        [Parameter(Mandatory)][string]$SourcePath,
+        [string]$Destination,
+        [int]$Size
+    )
+
+    $browser = Find-Browser
+    if (-not $browser) {
+        Warn "No Edge/Chrome found; skipping the preview."
+        return
+    }
+
+    if (-not $Destination) {
+        # A PNG dropped in res/ would be compiled in as a drawable: keep it out.
+        $genDir = Split-Path -Parent $Generated
+        $baseDir = if ($genDir -match '[\\/]res[\\/]') { Split-Path -Parent $SourcePath } else { $genDir }
+        $stem = [IO.Path]::GetFileNameWithoutExtension($Generated)
+        $Destination = Join-Path $baseDir "${stem}_preview.png"
+    }
+    if (-not [IO.Path]::IsPathRooted($Destination)) {
+        $Destination = Join-Path (Get-Location).ProviderPath $Destination
+    }
+    $Destination = [IO.Path]::GetFullPath($Destination)
+
+    $temp = $null
+    try {
+        $svgToRender = $Generated
+        if ([IO.Path]::GetExtension($Generated).ToLowerInvariant() -eq '.xml') {
+            $temp = [IO.Path]::Combine([IO.Path]::GetTempPath(), "vecprev_$([guid]::NewGuid().ToString('N')).svg")
+            Convert-XmlToSvg $Generated $temp | Out-Null
+            $svgToRender = $temp
+        }
+
+        $uri = 'file:///' + ($svgToRender -replace '\\', '/')
+        # Edge chats on stderr even when it succeeds, and PowerShell 5.1 turns
+        # that into a terminating NativeCommandError — so run it detached and
+        # park both streams in temp files.
+        $log = [IO.Path]::Combine([IO.Path]::GetTempPath(), "vecprev_$([guid]::NewGuid().ToString('N')).log")
+        $browserArgs = @(
+            '--headless', '--disable-gpu', '--log-level=3'
+            "--screenshot=$Destination"
+            "--window-size=$Size,$Size"
+            '--default-background-color=FFFFFFFF'
+            $uri
+        )
+        Start-Process -FilePath $browser -ArgumentList $browserArgs -Wait -NoNewWindow `
+            -RedirectStandardOutput $log -RedirectStandardError "$log.err" | Out-Null
+        Remove-Item $log, "$log.err" -Force -ErrorAction SilentlyContinue
+
+        if (Test-Path $Destination) {
+            Ok "preview -> $Destination"
+        } else {
+            Warn "The browser did not produce $Destination."
+        }
+    } finally {
+        if ($temp -and (Test-Path $temp)) { Remove-Item $temp -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 # --- Main --------------------------------------------------------------------
 if (-not (Test-Path $Path)) { Fail "Input file not found: $Path" }
 $inPath = (Resolve-Path $Path).Path
@@ -374,4 +473,8 @@ if ($ext -eq '.xml') {
 } else {
     Info "SVG -> VectorDrawable"
     Convert-SvgToXml $inPath $OutFile $SizeDp
+}
+
+if ($Preview) {
+    New-Preview -Generated $OutFile -SourcePath $inPath -Destination $PreviewOut -Size $PreviewSize
 }
