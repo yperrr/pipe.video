@@ -84,6 +84,7 @@
     <string name="scroll_title_on">Прокрутка названия включена</string>
     <string name="scroll_title_off">Прокрутка названия выключена</string>
     <string name="settings_update_ytdlp">Обновить yt-dlp</string>
+    <string name="settings_support">Поддержать приложение</string>
     <string name="settings_updating">Обновление…</string>
     <string name="settings_update_hint">Обновляет загрузчик, чтобы недавно сломавшиеся сайты снова заработали.</string>
     <string name="instagram_connect">Войти</string>

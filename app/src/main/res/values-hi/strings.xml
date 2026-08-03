@@ -74,6 +74,7 @@
     <string name="scroll_title_on">शीर्षक स्क्रॉलिंग चालू</string>
     <string name="scroll_title_off">शीर्षक स्क्रॉलिंग बंद</string>
     <string name="settings_update_ytdlp">yt-dlp अपडेट करें</string>
+    <string name="settings_support">ऐप का समर्थन करें</string>
     <string name="settings_updating">अपडेट हो रहा है…</string>
     <string name="settings_update_hint">डाउनलोडर अपडेट करता है ताकि हाल ही में बंद हुई साइटें फिर से काम करें।</string>
     <string name="instagram_connect">साइन इन</string>

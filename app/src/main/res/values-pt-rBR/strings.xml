@@ -84,6 +84,7 @@
     <string name="scroll_title_on">Rolagem do título ativada</string>
     <string name="scroll_title_off">Rolagem do título desativada</string>
     <string name="settings_update_ytdlp">Atualizar o yt-dlp</string>
+    <string name="settings_support">Apoiar o aplicativo</string>
     <string name="settings_updating">Atualizando…</string>
     <string name="settings_update_hint">Atualiza o downloader para que sites que pararam de funcionar voltem a funcionar.</string>
     <string name="instagram_connect">Entrar</string>

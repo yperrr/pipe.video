@@ -84,6 +84,7 @@
     <string name="scroll_title_on">Scorrimento del titolo attivato</string>
     <string name="scroll_title_off">Scorrimento del titolo disattivato</string>
     <string name="settings_update_ytdlp">Aggiorna yt-dlp</string>
+    <string name="settings_support">Sostieni l\'applicazione</string>
     <string name="settings_updating">Aggiornamento…</string>
     <string name="settings_update_hint">Aggiorna il downloader per far tornare a funzionare i siti che si sono appena rotti.</string>
     <string name="instagram_connect">Accedi</string>

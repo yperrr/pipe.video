@@ -50,7 +50,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -59,6 +61,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import pipe.video.app.R
 import pipe.video.app.domain.OutputFormat
+
+private const val KOFI_URL = "https://ko-fi.com/sabata"
 
 /** Languages the app ships translations for; must mirror res/xml/locales_config.xml. */
 private val LANGUAGES = listOf(
@@ -199,6 +203,20 @@ fun SettingsScreen(
                     Text(it.message, style = MaterialTheme.typography.bodySmall)
                 }
             }
+
+            // Deliberately not a section: a quiet footer line, last thing on the
+            // page, so it never competes with an actual setting.
+            val uriHandler = LocalUriHandler.current
+            Text(
+                text = stringResource(R.string.settings_support),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { uriHandler.openUri(KOFI_URL) }
+                    .padding(vertical = 8.dp),
+            )
         }
     }
 }

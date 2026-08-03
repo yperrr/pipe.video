@@ -89,6 +89,7 @@
     <string name="scroll_title_on">Défilement du titre activé</string>
     <string name="scroll_title_off">Défilement du titre désactivé</string>
     <string name="settings_update_ytdlp">Mettre à jour yt-dlp</string>
+    <string name="settings_support">Soutenir l\'application</string>
     <string name="settings_updating">Mise à jour en cours…</string>
     <string name="settings_instagram">Instagram</string>
     <string name="instagram_connect">Se connecter</string>

@@ -173,3 +173,9 @@ copyright is the user's responsibility.
 
 Not affiliated with, endorsed by, or sponsored by YouTube, Instagram, TikTok, X,
 Dailymotion, WhatsApp or Meta. All trademarks belong to their respective owners.
+
+---
+
+<div align="center">
+<sub>If pipe.video is useful to you, you can <a href="https://ko-fi.com/sabata">support the app</a>.</sub>
+</div>

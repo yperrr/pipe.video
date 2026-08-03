@@ -74,6 +74,7 @@
     <string name="scroll_title_on">تم تفعيل تمرير العنوان</string>
     <string name="scroll_title_off">تم تعطيل تمرير العنوان</string>
     <string name="settings_update_ytdlp">تحديث yt-dlp</string>
+    <string name="settings_support">ادعم التطبيق</string>
     <string name="settings_updating">جارٍ التحديث…</string>
     <string name="settings_update_hint">يحدّث أداة التنزيل حتى تعمل المواقع التي تعطلت مؤخرًا من جديد.</string>
     <string name="instagram_connect">تسجيل الدخول</string>

@@ -74,6 +74,7 @@
     <string name="scroll_title_on">已开启标题滚动</string>
     <string name="scroll_title_off">已关闭标题滚动</string>
     <string name="settings_update_ytdlp">更新 yt-dlp</string>
+    <string name="settings_support">支持这个应用</string>
     <string name="settings_updating">正在更新…</string>
     <string name="settings_update_hint">更新下载器，让最近失效的网站重新可用。</string>
     <string name="instagram_connect">登录</string>

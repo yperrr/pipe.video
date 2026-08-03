@@ -74,6 +74,7 @@
     <string name="scroll_title_on">Başlık kaydırma açık</string>
     <string name="scroll_title_off">Başlık kaydırma kapalı</string>
     <string name="settings_update_ytdlp">yt-dlp\'yi güncelle</string>
+    <string name="settings_support">Uygulamayı destekle</string>
     <string name="settings_updating">Güncelleniyor…</string>
     <string name="settings_update_hint">Yeni bozulan siteler tekrar çalışsın diye indiriciyi günceller.</string>
     <string name="instagram_connect">Giriş yap</string>

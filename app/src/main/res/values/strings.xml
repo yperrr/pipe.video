@@ -105,6 +105,7 @@
     <string name="scroll_title_on">Title scrolling enabled</string>
     <string name="scroll_title_off">Title scrolling disabled</string>
     <string name="settings_update_ytdlp">Update yt-dlp</string>
+    <string name="settings_support">Support the app</string>
     <string name="settings_updating">Updating…</string>
     <string name="settings_instagram" translatable="false">Instagram</string>
     <string name="instagram_connect">Sign in</string>

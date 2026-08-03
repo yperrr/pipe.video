@@ -74,6 +74,7 @@
     <string name="scroll_title_on">タイトルのスクロールを有効にしました</string>
     <string name="scroll_title_off">タイトルのスクロールを無効にしました</string>
     <string name="settings_update_ytdlp">yt-dlp を更新</string>
+    <string name="settings_support">アプリを支援する</string>
     <string name="settings_updating">更新中…</string>
     <string name="settings_update_hint">ダウンローダーを更新し、動かなくなったサイトを再び使えるようにします。</string>
     <string name="instagram_connect">ログイン</string>

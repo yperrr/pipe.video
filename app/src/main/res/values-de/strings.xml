@@ -84,6 +84,7 @@
     <string name="scroll_title_on">Titel-Scrollen aktiviert</string>
     <string name="scroll_title_off">Titel-Scrollen deaktiviert</string>
     <string name="settings_update_ytdlp">yt-dlp aktualisieren</string>
+    <string name="settings_support">Die App unterstützen</string>
     <string name="settings_updating">Wird aktualisiert…</string>
     <string name="settings_update_hint">Aktualisiert den Downloader, damit kürzlich defekte Seiten wieder funktionieren.</string>
     <string name="instagram_connect">Anmelden</string>

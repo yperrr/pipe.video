@@ -84,6 +84,7 @@
     <string name="scroll_title_on">Desplazamiento del título activado</string>
     <string name="scroll_title_off">Desplazamiento del título desactivado</string>
     <string name="settings_update_ytdlp">Actualizar yt-dlp</string>
+    <string name="settings_support">Apoyar la aplicación</string>
     <string name="settings_updating">Actualizando…</string>
     <string name="settings_update_hint">Actualiza el descargador para que los sitios que acaban de fallar vuelvan a funcionar.</string>
     <string name="instagram_connect">Iniciar sesión</string>
