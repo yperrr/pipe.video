@@ -180,10 +180,18 @@ Ok "Pushed"
 
 # --- Release notes -----------------------------------------------------------
 if (-not $Notes) {
-    $prevTag = (git describe --tags --abbrev=0 "$tag^" 2>$null)
+    # `git describe` exits non-zero and writes to stderr when no earlier tag exists
+    # (i.e. the first release). PowerShell 5.1 turns a redirected native stderr into
+    # a NativeCommandError, which $ErrorActionPreference = 'Stop' promotes to
+    # terminating - killing the script after the tag has already been pushed.
+    # `git tag --merged` answers the same question quietly: it exits 0 and returns
+    # nothing when there is no predecessor.
+    $prevTag = git tag --list --merged $tag --sort=-v:refname |
+        Where-Object { $_ -ne $tag } |
+        Select-Object -First 1
     $range = if ($prevTag) { "$prevTag..$tag" } else { $tag }
     $log = (git log $range --pretty=format:"- %s" --no-merges) -join "`n"
-    $Notes = if ($log) { "## Changements`n`n$log" } else { "Release $tag" }
+    $Notes = if ($log) { "## Changes`n`n$log" } else { "Release $tag" }
 }
 $notesFile = Join-Path $env:TEMP "pipe-release-notes-$Version.md"
 Set-Content $notesFile $Notes -Encoding utf8
