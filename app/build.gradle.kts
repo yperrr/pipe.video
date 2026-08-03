@@ -1,4 +1,5 @@
 ﻿import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.File
 import java.util.Properties
 
 plugins {
@@ -14,7 +15,10 @@ plugins {
 // it, release builds fall back to the debug key so the APK stays installable.
 val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
+    // Strip a leading BOM: Windows PowerShell writes UTF-8 with one, and
+    // Properties.load() would fold it into the first key name, silently turning
+    // "storeFile" into a key nobody ever asks for.
+    if (file.exists()) load(file.readText().removePrefix("\uFEFF").reader())
 }
 
 android {
@@ -51,7 +55,15 @@ android {
     signingConfigs {
         if (keystoreProps.isNotEmpty()) {
             create("release") {
-                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                // The signing key belongs outside the repo, so storeFile is usually
+                // "~/..." — expanded here because Project.file() would take the
+                // tilde literally. Absolute and repo-relative paths still work.
+                val storePath = keystoreProps.getProperty("storeFile")
+                storeFile = if (storePath.startsWith("~/")) {
+                    File(System.getProperty("user.home"), storePath.removePrefix("~/"))
+                } else {
+                    rootProject.file(storePath)
+                }
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
