@@ -100,20 +100,20 @@ fun HomeScreen(
             ) {
                 val logoColor = if (isSystemInDarkTheme()) LogoBlue80 else LogoBlue
                 
-                // Logo with text behind it (like in splash final frame)
+                // Same lockup the splash screen settles on: wordmark then logo,
+                // both in the brand colour.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    // Text behind logo with reduced opacity
                     Text(
                         text = stringResource(R.string.app_name).uppercase(),
                         style = TextStyle(
                             fontFamily = MatrixSansRaster,
                             fontSize = 24.sp,
                             letterSpacing = 0.8.sp,
-                            color = logoColor.copy(alpha = 0.15f),
+                            color = logoColor,
                         ),
                         maxLines = 1,
                         softWrap = false,

@@ -51,15 +51,16 @@ import pipe.video.app.ui.theme.PipeVideoTheme
 private const val DURATION_MS = 3000
 
 // Storyboard, as fractions of DURATION_MS:
-//   0 → 0.25   the logo fades in, centred on the screen
-//   0.25 → 0.66  the wordmark slides out from behind the logo, leftwards
-//   0.66 → 0.93  the whole lockup shifts back so logo + wordmark end up centred
+//   0 → 0.25     the logo fades in, centred on the screen
+//   0.25 → 0.93  the wordmark unfolds out of the logo while the lockup drifts
+//                right, so the pair stays centred as it grows
 //   0.66 → 1     version and build number rise into place at the bottom
+//
+// Unfolding and re-centring have to be one motion: split into two phases, the
+// wordmark runs off the left edge of the screen before the lockup catches up.
 private const val LOGO_IN_END = 0.25f
-private const val TITLE_START = 0.25f
-private const val TITLE_END = 0.66f
-private const val DEPLOY_START = 0.66f
-private const val DEPLOY_END = 0.93f
+private const val UNFOLD_START = 0.25f
+private const val UNFOLD_END = 0.93f
 private const val FOOTER_START = 0.66f
 
 private val LogoSize = 104.dp
@@ -120,8 +121,7 @@ private fun SplashContent(
     val titleWidth = with(LocalDensity.current) { titleWidthPx.toDp() }
 
     val logoIn = FastOutSlowInEasing.transform(phase(progress, 0f, LOGO_IN_END))
-    val reveal = FastOutSlowInEasing.transform(phase(progress, TITLE_START, TITLE_END))
-    val deploy = FastOutSlowInEasing.transform(phase(progress, DEPLOY_START, DEPLOY_END))
+    val unfold = FastOutSlowInEasing.transform(phase(progress, UNFOLD_START, UNFOLD_END))
     val footer = FastOutSlowInEasing.transform(phase(progress, FOOTER_START, 1f))
 
     BoxWithConstraints(
@@ -139,12 +139,12 @@ private fun SplashContent(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.graphicsLayer {
-                // During reveal, shift left to prevent clipping of the emerging text
-                val revealShift = -((titleWidth + TitleGap) / 2).toPx() * (1f - reveal) * fit
-                // Centring the row puts the logo off to the right by half of the
-                // wordmark slot; pull it back so the logo owns the middle of the
-                // screen until the deployment slides the lockup into place.
-                translationX = revealShift - ((titleWidth + TitleGap) / 2).toPx() * fit * (1f - deploy)
+                // Centring the row would put the logo half a wordmark-slot to the
+                // right. Pull it back by exactly that much while only the logo is
+                // showing, then release as the wordmark unfolds: the lockup grows
+                // leftwards and drifts right at the same rate, so what is visible
+                // stays centred and never reaches the edge of the screen.
+                translationX = -((titleWidth + TitleGap) / 2).toPx() * fit * (1f - unfold)
                 scaleX = fit
                 scaleY = fit
             },
@@ -164,7 +164,7 @@ private fun SplashContent(
                     modifier = Modifier.graphicsLayer {
                         // Parked one full slot to the right — i.e. tucked behind
                         // the logo — then slid back out to its resting place.
-                        translationX = (titleWidth + TitleGap).toPx() * (1f - reveal)
+                        translationX = (titleWidth + TitleGap).toPx() * (1f - unfold)
                     },
                 )
             }
@@ -220,11 +220,11 @@ private fun SplashLogoPreview() {
     }
 }
 
-@Preview(name = "2s — wordmark deployed", showBackground = true)
+@Preview(name = "1.8s — wordmark half unfolded", showBackground = true)
 @Composable
 private fun SplashTitlePreview() {
     PipeVideoTheme(dynamicColor = false) {
-        SplashContent(progress = 0.66f, versionName = "1.0.0", buildNumber = "00042")
+        SplashContent(progress = 0.6f, versionName = "1.0.0", buildNumber = "00042")
     }
 }
 
