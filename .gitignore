@@ -45,3 +45,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Scratch dir used when importing brand fonts (only res/font/ is kept)
+.tmp_fonts/
