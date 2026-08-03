@@ -19,6 +19,10 @@
 .PARAMETER SkipBuild
     Reuse an already-built APK instead of running Gradle again.
 
+.PARAMETER JdkHome
+    JDK to build with. Autodetected when omitted; pass this only to override the
+    choice (e.g. "C:\Program Files\Eclipse Adoptium\jdk-21").
+
 .EXAMPLE
     .\scripts\release.ps1 -Version 1.1.0
 
@@ -30,7 +34,8 @@ param(
     [string]$Version,
     [string]$Notes,
     [switch]$Draft,
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [string]$JdkHome
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,6 +52,72 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
 }
 gh auth status 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail "Not authenticated. Run 'gh auth login'." }
+
+# --- JDK ---------------------------------------------------------------------
+# Android Studio's "Gradle JDK" setting applies inside the IDE only; from a shell
+# Gradle follows JAVA_HOME. A machine-wide JAVA_HOME often points at a JRE, which
+# has no javac and dies at :app:compileReleaseJavaWithJavac. So pick a real JDK
+# here rather than trusting the ambient environment.
+
+<#
+    Major Java version of an installed runtime, or 0 if it is unusable.
+    Read from the JDK's own `release` file: running `javac -version` would trip
+    PowerShell 5.1's NativeCommandError handling on some builds.
+#>
+function Get-JdkMajor([string]$Path) {
+    if (-not $Path) { return 0 }
+    if (-not (Test-Path (Join-Path $Path 'bin\javac.exe'))) { return 0 }  # JRE, not JDK
+    $releaseFile = Join-Path $Path 'release'
+    if (-not (Test-Path $releaseFile)) { return 0 }
+    $match = Select-String -Path $releaseFile -Pattern '^JAVA_VERSION="?(\d+)' | Select-Object -First 1
+    if (-not $match) { return 0 }
+    return [int]$match.Matches[0].Groups[1].Value
+}
+
+if (-not $JdkHome) {
+    # Android Studio's bundled JBR first: it is a full JDK and it is what the IDE
+    # builds with, so a command-line release matches what was tested there.
+    $candidates = @(
+        "$env:LOCALAPPDATA\Programs\Android Studio\jbr"
+        "$env:ProgramFiles\Android\Android Studio\jbr"
+        "${env:ProgramFiles(x86)}\Android\Android Studio\jbr"
+        $env:STUDIO_JDK
+        $env:JAVA_HOME
+        $env:JDK_HOME
+    )
+    # Then anything a vendor installer dropped in the usual places.
+    foreach ($vendorDir in @(
+        "$env:ProgramFiles\Eclipse Adoptium", "$env:ProgramFiles\Java",
+        "$env:ProgramFiles\Microsoft", "$env:ProgramFiles\Zulu",
+        "$env:ProgramFiles\Amazon Corretto", "$env:ProgramFiles\JetBrains\jbr"
+    )) {
+        if (Test-Path $vendorDir) {
+            $candidates += (Get-ChildItem $vendorDir -Directory -ErrorAction SilentlyContinue).FullName
+        }
+    }
+    # AGP needs 17+; among the valid ones take the newest.
+    $JdkHome = $candidates |
+        Where-Object { $_ } |
+        Select-Object -Unique |
+        ForEach-Object { [pscustomobject]@{ Path = $_; Major = Get-JdkMajor $_ } } |
+        Where-Object { $_.Major -ge 17 } |
+        Sort-Object Major -Descending |
+        Select-Object -First 1 -ExpandProperty Path
+}
+
+if (-not $JdkHome) {
+    Fail @"
+No JDK 17+ found (JAVA_HOME is '$env:JAVA_HOME').
+Install Android Studio, or pass one explicitly:
+    .\scripts\release.ps1 -Version $Version -JdkHome 'C:\path\to\jdk'
+"@
+}
+$jdkMajor = Get-JdkMajor $JdkHome
+if ($jdkMajor -lt 17) { Fail "'$JdkHome' is not a JDK 17+ (needs bin\javac.exe and JAVA_VERSION >= 17)." }
+
+# Scoped to this process, so the machine-wide JAVA_HOME is left alone.
+$env:JAVA_HOME = $JdkHome
+Ok "JDK $jdkMajor -> $JdkHome"
 
 # --- Version handling --------------------------------------------------------
 $gradleFile = Join-Path $repoRoot 'app/build.gradle.kts'
