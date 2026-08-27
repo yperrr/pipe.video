@@ -106,4 +106,12 @@
     <string name="error_update_failed">更新に失敗しました。</string>
     <string name="update_done">yt-dlp を更新しました。</string>
     <string name="update_up_to_date">yt-dlp はすでに最新です。</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">再生クライアント</string>
+    <string name="settings_yt_clients_hint">yt-dlp はこれらのクライアントとして順に YouTube へ問い合わせます。ダウンロードが動かなくなったら、アプリの更新を待つよりこの一覧を変えるほうが早く直ることが多いです。空欄の場合は yt-dlp が判断します。</string>
+    <string name="settings_yt_clients_reset">既定値に戻す</string>
+    <string name="settings_channel_nightly">Nightly ビルド</string>
+    <string name="settings_channel_nightly_hint">YouTube の修正は安定版より数週間早くここに届きます。</string>
+    <string name="error_yt_no_format">YouTube が再生可能なストリームを返しませんでした。yt-dlp を更新するか、設定で再生クライアントを変更してください。</string>
+    <string name="error_yt_bot_check">YouTube がボット確認でリクエストをブロックしました。yt-dlp を更新するか、設定で再生クライアントを変更してください。</string>
 </resources>

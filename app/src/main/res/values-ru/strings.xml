@@ -117,4 +117,12 @@
     <string name="error_update_failed">Не удалось обновить.</string>
     <string name="update_done">yt-dlp обновлён.</string>
     <string name="update_up_to_date">yt-dlp уже обновлён.</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">Клиенты воспроизведения</string>
+    <string name="settings_yt_clients_hint">yt-dlp обращается к YouTube от имени этих клиентов по порядку. Если загрузки перестали работать, изменение этого списка обычно помогает быстрее обновления приложения. Пусто — решает yt-dlp.</string>
+    <string name="settings_yt_clients_reset">Сбросить по умолчанию</string>
+    <string name="settings_channel_nightly">Ночные сборки</string>
+    <string name="settings_channel_nightly_hint">Исправления для YouTube появляются здесь на недели раньше стабильной версии.</string>
+    <string name="error_yt_no_format">YouTube не вернул воспроизводимый поток. Обновите yt-dlp или измените клиенты воспроизведения в настройках.</string>
+    <string name="error_yt_bot_check">YouTube заблокировал запрос проверкой на робота. Обновите yt-dlp или измените клиенты воспроизведения в настройках.</string>
 </resources>

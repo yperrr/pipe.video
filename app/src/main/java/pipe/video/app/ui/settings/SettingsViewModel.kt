@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import pipe.video.app.data.CookiesStore
 import pipe.video.app.data.Settings
 import pipe.video.app.data.SettingsRepository
+import pipe.video.app.data.UpdateChannel
 import pipe.video.app.data.YtDlpRepository
 import pipe.video.app.domain.OutputFormat
 import javax.inject.Inject
@@ -63,6 +64,18 @@ class SettingsViewModel @Inject constructor(
 
     fun setScrollTitle(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setScrollTitle(enabled) }
+    }
+
+    fun setYoutubeClients(clients: String) {
+        viewModelScope.launch { settingsRepository.setYoutubeClients(clients) }
+    }
+
+    fun setNightlyChannel(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setUpdateChannel(
+                if (enabled) UpdateChannel.NIGHTLY else UpdateChannel.STABLE,
+            )
+        }
     }
 
     fun updateBinary() {

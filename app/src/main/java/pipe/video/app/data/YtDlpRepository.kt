@@ -12,6 +12,7 @@ import pipe.video.app.R
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,6 +31,30 @@ import javax.inject.Singleton
 
 /** Which phase of the pipeline a job is currently in. */
 enum class JobStage { DOWNLOADING, CONVERTING, CROPPING, MIXING }
+
+private fun String.isYoutube(): Boolean =
+    contains("youtube.com", ignoreCase = true) || contains("youtu.be", ignoreCase = true)
+
+/**
+ * Turns a raw yt-dlp failure into something the user can act on.
+ *
+ * The two YouTube failures worth explaining both come from the same place —
+ * YouTube withholding playable streams from the client yt-dlp asked as — but they
+ * read like unrelated internal errors, and neither hints that the fix lives in
+ * Settings. Anything else is passed through untouched rather than flattened into a
+ * useless generic message.
+ */
+fun youtubeFailureHint(raw: String?): Int? = when {
+    raw == null -> null
+    // Every selector here ends in a bare `best`, so this really means the format
+    // list came back empty - not that some requested quality was missing.
+    raw.contains("Requested format is not available", ignoreCase = true) ->
+        R.string.error_yt_no_format
+    raw.contains("not a bot", ignoreCase = true) ||
+        raw.contains("Sign in to confirm", ignoreCase = true) ->
+        R.string.error_yt_bot_check
+    else -> null
+}
 
 /** Progress of a clip download/processing job. */
 sealed interface DownloadState {
@@ -55,7 +80,30 @@ class YtDlpRepository @Inject constructor(
     private val clipStorage: ClipStorage,
     private val ffmpeg: FFmpegRunner,
     private val cookies: CookiesStore,
+    private val settings: SettingsRepository,
 ) {
+    /**
+     * Tells YouTube which of its internal clients to answer as.
+     *
+     * YouTube increasingly serves the default web client formats it never hands a
+     * stream URL for; yt-dlp drops those, and an empty format list surfaces as
+     * "Requested format is not available" even though the selectors here all end in
+     * a bare `best`. Naming clients that still return URLs is the documented way
+     * around it. Only sent to YouTube — other extractors reject the option.
+     */
+    private suspend fun YoutubeDLRequest.applyYoutubeArgs(url: String) {
+        if (!url.isYoutube()) return
+        val clients = settings.settings.first().youtubeClients.trim()
+        if (clients.isNotEmpty()) {
+            addOption("--extractor-args", "youtube:player_client=$clients")
+        }
+    }
+    /** An actionable hint when there is one, else yt-dlp's own text, else [fallback]. */
+    private fun failureMessage(raw: String?, fallback: Int): String =
+        youtubeFailureHint(raw)?.let { context.getString(it) }
+            ?: raw
+            ?: context.getString(fallback)
+
     /**
      * Attaches the Instagram cookies when signed in. Cookies live encrypted at
      * rest, so this materializes a temp plaintext file: the returned file MUST be
@@ -87,8 +135,11 @@ class YtDlpRepository @Inject constructor(
      */
     suspend fun updateBinary(): String = withContext(Dispatchers.IO) {
         ensureInitialized()
-        val status = YoutubeDL.getInstance()
-            .updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
+        val channel = when (settings.settings.first().updateChannel) {
+            UpdateChannel.NIGHTLY -> YoutubeDL.UpdateChannel._NIGHTLY
+            UpdateChannel.STABLE -> YoutubeDL.UpdateChannel._STABLE
+        }
+        val status = YoutubeDL.getInstance().updateYoutubeDL(context, channel)
         context.getString(
             when (status) {
                 YoutubeDL.UpdateStatus.DONE -> R.string.update_done
@@ -110,6 +161,7 @@ class YtDlpRepository @Inject constructor(
             )
             addOption("--no-playlist")
         }
+        request.applyYoutubeArgs(url)
         val cookieFile = request.applyCookies()
         val info = try {
             YoutubeDL.getInstance().getInfo(request)
@@ -173,6 +225,7 @@ class YtDlpRepository @Inject constructor(
             addOption("--force-keyframes-at-cuts")
             applyFormatOptions(format, embedTags = isMusic)
         }
+        request.applyYoutubeArgs(sourceUrl)
         val cookieFile = request.applyCookies()
 
         val startedAt = System.currentTimeMillis()
@@ -277,7 +330,7 @@ class YtDlpRepository @Inject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "process failed after ${System.currentTimeMillis() - startedAt}ms", e)
-            trySend(DownloadState.Failed(e.message ?: context.getString(R.string.error_processing_failed)))
+            trySend(DownloadState.Failed(failureMessage(e.message, R.string.error_processing_failed)))
         } finally {
             cookies.shred(cookieFile)
         }
@@ -300,6 +353,7 @@ class YtDlpRepository @Inject constructor(
             addOption("--autonumber-start", "1")
             addOption("-o", outputTemplate)
         }
+        request.applyYoutubeArgs(url)
         val cookieFile = request.applyCookies()
         Log.i(TAG, "downloadPost start")
         if (BuildConfig.DEBUG) {
@@ -323,7 +377,7 @@ class YtDlpRepository @Inject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "downloadPost failed", e)
-            trySend(DownloadState.Failed(e.message ?: context.getString(R.string.error_post_failed)))
+            trySend(DownloadState.Failed(failureMessage(e.message, R.string.error_post_failed)))
         } finally {
             cookies.shred(cookieFile)
         }
@@ -353,6 +407,7 @@ class YtDlpRepository @Inject constructor(
             addOption("--no-playlist")
             addOption("-o", "${dir.absolutePath}/subs.%(ext)s")
         }
+        request.applyYoutubeArgs(url)
         val cookieFile = request.applyCookies()
         try {
             runCatching { YoutubeDL.getInstance().execute(request) }

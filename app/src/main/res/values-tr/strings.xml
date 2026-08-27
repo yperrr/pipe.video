@@ -106,4 +106,12 @@
     <string name="error_update_failed">Güncelleme başarısız.</string>
     <string name="update_done">yt-dlp güncellendi.</string>
     <string name="update_up_to_date">yt-dlp zaten güncel.</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">Oynatma istemcileri</string>
+    <string name="settings_yt_clients_hint">yt-dlp, YouTube\'a sırayla bu istemciler olarak sorar. İndirmeler çalışmayı bırakırsa, bu listeyi değiştirmek genellikle uygulama güncellemesinden önce sorunu çözer. Boş = yt-dlp karar verir.</string>
+    <string name="settings_yt_clients_reset">Varsayılana sıfırla</string>
+    <string name="settings_channel_nightly">Nightly sürümler</string>
+    <string name="settings_channel_nightly_hint">YouTube düzeltmeleri buraya kararlı sürümden haftalar önce gelir.</string>
+    <string name="error_yt_no_format">YouTube oynatılabilir bir akış döndürmedi. yt-dlp\'yi güncelleyin veya ayarlardan oynatma istemcilerini değiştirin.</string>
+    <string name="error_yt_bot_check">YouTube isteği bir bot doğrulamasıyla engelledi. yt-dlp\'yi güncelleyin veya ayarlardan oynatma istemcilerini değiştirin.</string>
 </resources>

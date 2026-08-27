@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +61,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import pipe.video.app.R
+import pipe.video.app.data.DEFAULT_YOUTUBE_CLIENTS
+import pipe.video.app.data.UpdateChannel
 import pipe.video.app.domain.OutputFormat
 
 private const val KOFI_URL = "https://ko-fi.com/sabata"
@@ -187,6 +190,16 @@ fun SettingsScreen(
                     stringResource(R.string.settings_update_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                SwitchRow(
+                    label = stringResource(R.string.settings_channel_nightly),
+                    checked = settings.updateChannel == UpdateChannel.NIGHTLY,
+                    onCheckedChange = viewModel::setNightlyChannel,
+                )
+                Text(
+                    stringResource(R.string.settings_channel_nightly_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(
                         onClick = viewModel::updateBinary,
@@ -201,6 +214,37 @@ fun SettingsScreen(
                 }
                 (updateState as? UpdateState.Result)?.let {
                     Text(it.message, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+
+            SettingsSection(R.string.settings_section_youtube, Icons.Filled.SmartDisplay) {
+                Text(
+                    stringResource(R.string.settings_yt_clients_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                // Local state, committed on every keystroke would rewrite DataStore
+                // mid-word; the field is free text because the valid client names
+                // are yt-dlp's to define, not ours to enumerate.
+                var clients by remember(settings.youtubeClients) {
+                    mutableStateOf(settings.youtubeClients)
+                }
+                OutlinedTextField(
+                    value = clients,
+                    onValueChange = {
+                        clients = it
+                        viewModel.setYoutubeClients(it)
+                    },
+                    label = { Text(stringResource(R.string.settings_yt_clients)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (clients.trim() != DEFAULT_YOUTUBE_CLIENTS) {
+                    OutlinedButton(onClick = {
+                        clients = DEFAULT_YOUTUBE_CLIENTS
+                        viewModel.setYoutubeClients(DEFAULT_YOUTUBE_CLIENTS)
+                    }) {
+                        Text(stringResource(R.string.settings_yt_clients_reset))
+                    }
                 }
             }
 

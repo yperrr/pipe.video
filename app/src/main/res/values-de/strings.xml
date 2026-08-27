@@ -117,4 +117,12 @@
     <string name="error_update_failed">Aktualisierung fehlgeschlagen.</string>
     <string name="update_done">yt-dlp aktualisiert.</string>
     <string name="update_up_to_date">yt-dlp ist bereits aktuell.</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">Wiedergabe-Clients</string>
+    <string name="settings_yt_clients_hint">yt-dlp fragt YouTube nacheinander als diese Clients an. Wenn Downloads nicht mehr funktionieren, hilft eine Änderung dieser Liste meist schneller als ein App-Update. Leer = yt-dlp entscheidet.</string>
+    <string name="settings_yt_clients_reset">Auf Standard zurücksetzen</string>
+    <string name="settings_channel_nightly">Nightly-Builds</string>
+    <string name="settings_channel_nightly_hint">YouTube-Korrekturen erscheinen hier Wochen vor der stabilen Version.</string>
+    <string name="error_yt_no_format">YouTube hat keinen abspielbaren Stream geliefert. Aktualisiere yt-dlp oder ändere die Wiedergabe-Clients in den Einstellungen.</string>
+    <string name="error_yt_bot_check">YouTube hat die Anfrage mit einer Bot-Prüfung blockiert. Aktualisiere yt-dlp oder ändere die Wiedergabe-Clients in den Einstellungen.</string>
 </resources>

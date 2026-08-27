@@ -117,4 +117,12 @@
     <string name="error_update_failed">Falló la actualización.</string>
     <string name="update_done">yt-dlp actualizado.</string>
     <string name="update_up_to_date">yt-dlp ya está actualizado.</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">Clientes de reproducción</string>
+    <string name="settings_yt_clients_hint">yt-dlp consulta a YouTube identificándose como estos clientes, en orden. Si las descargas dejan de funcionar, cambiar esta lista suele arreglarlo antes que una actualización. Vacío = decide yt-dlp.</string>
+    <string name="settings_yt_clients_reset">Restablecer valor predeterminado</string>
+    <string name="settings_channel_nightly">Versiones nightly</string>
+    <string name="settings_channel_nightly_hint">Las correcciones de YouTube llegan aquí semanas antes que a la versión estable.</string>
+    <string name="error_yt_no_format">YouTube no devolvió ningún flujo reproducible. Actualiza yt-dlp o cambia los clientes de reproducción en los ajustes.</string>
+    <string name="error_yt_bot_check">YouTube bloqueó la solicitud con una verificación antirrobots. Actualiza yt-dlp o cambia los clientes de reproducción en los ajustes.</string>
 </resources>

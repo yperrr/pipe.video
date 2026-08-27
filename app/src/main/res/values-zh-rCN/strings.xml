@@ -106,4 +106,12 @@
     <string name="error_update_failed">更新失败。</string>
     <string name="update_done">yt-dlp 已更新。</string>
     <string name="update_up_to_date">yt-dlp 已是最新版本。</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">播放客户端</string>
+    <string name="settings_yt_clients_hint">yt-dlp 会依次以这些客户端的身份向 YouTube 请求。如果下载失效，修改此列表通常比等待应用更新更快解决问题。留空则由 yt-dlp 决定。</string>
+    <string name="settings_yt_clients_reset">恢复默认</string>
+    <string name="settings_channel_nightly">每夜构建</string>
+    <string name="settings_channel_nightly_hint">YouTube 的修复会比稳定版提前数周出现在这里。</string>
+    <string name="error_yt_no_format">YouTube 未返回可播放的流。请更新 yt-dlp，或在设置中更改播放客户端。</string>
+    <string name="error_yt_bot_check">YouTube 以机器人验证拦截了此请求。请更新 yt-dlp，或在设置中更改播放客户端。</string>
 </resources>

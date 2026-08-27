@@ -138,4 +138,12 @@
     <string name="error_post_failed">Post download failed.</string>
     <string name="error_no_subtitles">No subtitles found for this clip.</string>
     <string name="error_update_failed">Update failed.</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">Player clients</string>
+    <string name="settings_yt_clients_hint">yt-dlp asks YouTube as these clients, in order. If downloads stop working, changing this list usually fixes it sooner than an app update can. Empty = yt-dlp decides.</string>
+    <string name="settings_yt_clients_reset">Reset to default</string>
+    <string name="settings_channel_nightly">Nightly builds</string>
+    <string name="settings_channel_nightly_hint">YouTube fixes land here weeks before stable.</string>
+    <string name="error_yt_no_format">YouTube returned no playable stream. Update yt-dlp, or change the player clients in Settings.</string>
+    <string name="error_yt_bot_check">YouTube blocked the request with a bot check. Update yt-dlp, or change the player clients in Settings.</string>
 </resources>

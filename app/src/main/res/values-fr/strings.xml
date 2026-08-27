@@ -122,4 +122,12 @@
     <string name="error_post_failed">Échec du téléchargement du post.</string>
     <string name="error_no_subtitles">Aucun sous-titre trouvé pour cet extrait.</string>
     <string name="error_update_failed">Échec de la mise à jour.</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">Clients de lecture</string>
+    <string name="settings_yt_clients_hint">yt-dlp interroge YouTube en se présentant comme ces clients, dans l\'ordre. Si les téléchargements cessent de fonctionner, modifier cette liste corrige souvent le problème avant même une mise à jour de l\'application. Vide = yt-dlp décide.</string>
+    <string name="settings_yt_clients_reset">Rétablir la valeur par défaut</string>
+    <string name="settings_channel_nightly">Versions nightly</string>
+    <string name="settings_channel_nightly_hint">Les correctifs YouTube y arrivent des semaines avant la version stable.</string>
+    <string name="error_yt_no_format">YouTube n\'a renvoyé aucun flux lisible. Mettez yt-dlp à jour, ou changez les clients de lecture dans les réglages.</string>
+    <string name="error_yt_bot_check">YouTube a bloqué la requête par une vérification anti-robot. Mettez yt-dlp à jour, ou changez les clients de lecture dans les réglages.</string>
 </resources>

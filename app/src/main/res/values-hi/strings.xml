@@ -106,4 +106,12 @@
     <string name="error_update_failed">अपडेट विफल।</string>
     <string name="update_done">yt-dlp अपडेट हो गया।</string>
     <string name="update_up_to_date">yt-dlp पहले से ही अपडेट है।</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">प्लेबैक क्लाइंट</string>
+    <string name="settings_yt_clients_hint">yt-dlp इन क्लाइंट के रूप में क्रम से YouTube से पूछता है। यदि डाउनलोड काम करना बंद कर दें, तो यह सूची बदलने से आमतौर पर ऐप अपडेट से पहले ही समस्या ठीक हो जाती है। खाली = yt-dlp तय करेगा।</string>
+    <string name="settings_yt_clients_reset">डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="settings_channel_nightly">नाइटली बिल्ड</string>
+    <string name="settings_channel_nightly_hint">YouTube के सुधार यहाँ स्थिर संस्करण से हफ्तों पहले आते हैं।</string>
+    <string name="error_yt_no_format">YouTube ने कोई चलाने योग्य स्ट्रीम नहीं लौटाई। yt-dlp अपडेट करें, या सेटिंग्स में प्लेबैक क्लाइंट बदलें।</string>
+    <string name="error_yt_bot_check">YouTube ने बॉट जाँच से अनुरोध रोक दिया। yt-dlp अपडेट करें, या सेटिंग्स में प्लेबैक क्लाइंट बदलें।</string>
 </resources>

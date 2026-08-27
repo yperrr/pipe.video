@@ -106,4 +106,12 @@
     <string name="error_update_failed">فشل التحديث.</string>
     <string name="update_done">تم تحديث yt-dlp.</string>
     <string name="update_up_to_date">‏yt-dlp محدَّث بالفعل.</string>
+    <string name="settings_section_youtube">يوتيوب</string>
+    <string name="settings_yt_clients">عملاء التشغيل</string>
+    <string name="settings_yt_clients_hint">يستعلم yt-dlp من يوتيوب بصفته هؤلاء العملاء بالترتيب. إذا توقف التنزيل عن العمل، فغالبًا ما يؤدي تغيير هذه القائمة إلى إصلاحه قبل تحديث التطبيق. فارغ = يقرر yt-dlp.</string>
+    <string name="settings_yt_clients_reset">إعادة التعيين إلى الافتراضي</string>
+    <string name="settings_channel_nightly">إصدارات ليلية</string>
+    <string name="settings_channel_nightly_hint">تصل إصلاحات يوتيوب هنا قبل الإصدار المستقر بأسابيع.</string>
+    <string name="error_yt_no_format">لم يُرجع يوتيوب أي بث قابل للتشغيل. حدّث yt-dlp أو غيّر عملاء التشغيل في الإعدادات.</string>
+    <string name="error_yt_bot_check">حظر يوتيوب الطلب بفحص مكافحة الروبوتات. حدّث yt-dlp أو غيّر عملاء التشغيل في الإعدادات.</string>
 </resources>

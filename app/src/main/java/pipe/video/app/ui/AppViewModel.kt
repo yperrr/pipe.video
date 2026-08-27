@@ -22,6 +22,7 @@ import pipe.video.app.data.DownloadState
 import pipe.video.app.data.JobBus
 import pipe.video.app.data.JobStage
 import pipe.video.app.data.SettingsRepository
+import pipe.video.app.data.youtubeFailureHint
 import pipe.video.app.data.Settings
 import pipe.video.app.data.YtDlpRepository
 import pipe.video.app.R
@@ -229,7 +230,12 @@ class AppViewModel @Inject constructor(
                     if (isPostUrl(clean)) {
                         startPostDownload(clean)
                     } else {
-                        _fetchState.value = FetchState.Error(e.message ?: context.getString(R.string.error_generic))
+                        // "Requested format is not available" surfaces here most
+                        // often: it is the first request YouTube ever answers.
+                        val hint = youtubeFailureHint(e.message)?.let { context.getString(it) }
+                        _fetchState.value = FetchState.Error(
+                            hint ?: e.message ?: context.getString(R.string.error_generic),
+                        )
                     }
                 }
         }

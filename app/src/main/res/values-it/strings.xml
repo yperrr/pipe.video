@@ -117,4 +117,12 @@
     <string name="error_update_failed">Aggiornamento non riuscito.</string>
     <string name="update_done">yt-dlp aggiornato.</string>
     <string name="update_up_to_date">yt-dlp è già aggiornato.</string>
+    <string name="settings_section_youtube">YouTube</string>
+    <string name="settings_yt_clients">Client di riproduzione</string>
+    <string name="settings_yt_clients_hint">yt-dlp interroga YouTube presentandosi come questi client, in ordine. Se i download smettono di funzionare, modificare questo elenco di solito risolve prima di un aggiornamento dell\'app. Vuoto = decide yt-dlp.</string>
+    <string name="settings_yt_clients_reset">Ripristina predefinito</string>
+    <string name="settings_channel_nightly">Build nightly</string>
+    <string name="settings_channel_nightly_hint">Le correzioni per YouTube arrivano qui settimane prima della versione stabile.</string>
+    <string name="error_yt_no_format">YouTube non ha restituito alcun flusso riproducibile. Aggiorna yt-dlp o cambia i client di riproduzione nelle impostazioni.</string>
+    <string name="error_yt_bot_check">YouTube ha bloccato la richiesta con una verifica anti-bot. Aggiorna yt-dlp o cambia i client di riproduzione nelle impostazioni.</string>
 </resources>
