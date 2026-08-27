@@ -181,6 +181,11 @@ class YtDlpRepository @Inject constructor(
             durationMs = ((info.duration.takeIf { it > 0 } ?: 0) * 1000L),
             thumbnailUrl = info.thumbnail,
             previewUrl = info.url,
+            // The `-f` selector above pins a progressive format, which carries no
+            // manifest of its own, so the master playlist has to be picked out of
+            // the full format list.
+            previewManifestUrl = info.manifestUrl
+                ?: info.formats?.firstNotNullOfOrNull { it.manifestUrl },
             previewHeaders = info.httpHeaders,
             isMusic = isMusic,
             isArtTrack = isArtTrack,

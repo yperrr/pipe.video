@@ -89,6 +89,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import android.util.Log
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -103,6 +104,8 @@ import pipe.video.app.ui.foldable.DevicePosture
 
 /** What the preview surface is currently used for. */
 private enum class PreviewMode { PLAYER, CROP, SUBTITLE }
+
+private const val TAG = "PipePreview"
 
 /**
  * Maps an ExoPlayer failure to something a user can act on — the raw
@@ -160,9 +163,30 @@ fun EditorScreen(
 
     // Build a player whose HTTP source sends the headers yt-dlp requires, so the
     // remote stream is *streamed* for preview (no full download) without 403s.
-    val player = remember {
+    //
+    // CDN stream URLs are handed out against the client that asked for them, so a
+    // request replayed from here with the wrong User-Agent is rejected outright.
+    // Keyed on info: built before the metadata lands, the player would keep an
+    // empty header set for the rest of the screen's life.
+    // Prefer the HLS manifest: YouTube serves it to anyone, while the progressive
+    // URL is bound to the client that requested it and answers 403 here.
+    val previewSource = info?.previewManifestUrl ?: info?.previewUrl
+    val player = remember(previewSource) {
+        val headers = info?.previewHeaders.orEmpty()
+        Log.i(
+            TAG,
+            "preview: hls=${info?.previewManifestUrl != null} " +
+                "progressive=${info?.previewUrl != null} headers=${headers.keys.sorted()}",
+        )
         val httpFactory = DefaultHttpDataSource.Factory().apply {
-            info?.previewHeaders?.takeIf { it.isNotEmpty() }?.let { setDefaultRequestProperties(it) }
+            if (headers.isNotEmpty()) setDefaultRequestProperties(headers)
+            // setDefaultRequestProperties alone is not enough: Media3 writes its own
+            // User-Agent last, so it would overwrite the one yt-dlp handed us.
+            headers.entries
+                .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+                ?.let { setUserAgent(it.value) }
+            // googlevideo answers with http -> https redirects, refused by default.
+            setAllowCrossProtocolRedirects(true)
         }
         ExoPlayer.Builder(context)
             .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
@@ -170,19 +194,24 @@ fun EditorScreen(
     }
     var playSelectionTrigger by remember { mutableIntStateOf(0) }
     val previewUnavailable = stringResource(R.string.error_preview_unavailable)
-    var previewError by remember {
-        mutableStateOf(if (info?.previewUrl == null) previewUnavailable else null)
+    var previewError by remember(previewSource) {
+        mutableStateOf(if (previewSource == null) previewUnavailable else null)
     }
 
-    // Bind the preview stream once; release the player when leaving the screen.
-    DisposableEffect(Unit) {
+    // Bind the preview stream; release the player when leaving the screen. Keyed on
+    // the player so a rebuilt one gets its media item too.
+    DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
+                // The user-facing string says "the source refused the request" for
+                // anything HTTP; the status code is what actually distinguishes an
+                // expired link from a rejected client.
+                Log.w(TAG, "preview failed: ${error.errorCodeName}", error)
                 previewError = context.getString(playbackErrorMessage(error))
             }
         }
         player.addListener(listener)
-        info?.previewUrl?.let {
+        previewSource?.let {
             player.setMediaItem(MediaItem.fromUri(it))
             player.prepare()
             // Start the playhead at the initial start bound (e.g. a ?t= timecode).

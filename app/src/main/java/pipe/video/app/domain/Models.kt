@@ -9,6 +9,14 @@ data class MediaInfo(
     val thumbnailUrl: String?,
     /** Direct progressive stream URL usable for in-app preview (may be null). */
     val previewUrl: String?,
+    /**
+     * HLS master playlist, preferred over [previewUrl] when present.
+     *
+     * YouTube now refuses to serve its progressive streams to a request replayed
+     * outside the client that obtained them (HTTP 403), while the HLS manifest it
+     * advertises alongside plays fine.
+     */
+    val previewManifestUrl: String?,
     /** HTTP headers yt-dlp requires to fetch [previewUrl] (e.g. User-Agent). */
     val previewHeaders: Map<String, String>?,
     /** True for YouTube Music / "Music" category content — enables rich ID3 tags. */

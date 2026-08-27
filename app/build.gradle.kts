@@ -146,6 +146,9 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.common)
+    // YouTube hands out an HLS manifest for the clients whose progressive
+    // URLs it now refuses to serve; playing it needs this extractor.
+    implementation(libs.androidx.media3.exoplayer.hls)
 
     implementation(libs.coil.compose)
     implementation(libs.androidx.datastore.preferences)
