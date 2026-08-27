@@ -10,9 +10,8 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// Optional release signing: create keystore.properties at the repo root with
-// storeFile / storePassword / keyAlias / keyPassword. It is gitignored; without
-// it, release builds fall back to the debug key so the APK stays installable.
+// Optional release signing: keystore.properties at the repo root names the key
+// (storeFile / keyAlias). It is gitignored.
 val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
     // Strip a leading BOM: Windows PowerShell writes UTF-8 with one, and
@@ -20,6 +19,14 @@ val keystoreProps = Properties().apply {
     // "storeFile" into a key nobody ever asks for.
     if (file.exists()) load(file.readText().removePrefix("\uFEFF").reader())
 }
+
+// The password comes from the environment, set by scripts/release.ps1 after
+// decrypting it with DPAPI, so no secret sits in a plaintext file. Falling back
+// to keystore.properties keeps older setups working; when neither provides one,
+// signingConfigs below is left empty and release builds use the debug key.
+val keystorePassword: String? =
+    System.getenv("PIPE_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: keystoreProps.getProperty("storePassword")?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "pipe.video.app"
@@ -53,20 +60,22 @@ android {
     }
 
     signingConfigs {
-        if (keystoreProps.isNotEmpty()) {
+        val storePath = keystoreProps.getProperty("storeFile")
+        if (storePath != null && keystorePassword != null) {
             create("release") {
                 // The signing key belongs outside the repo, so storeFile is usually
                 // "~/..." — expanded here because Project.file() would take the
                 // tilde literally. Absolute and repo-relative paths still work.
-                val storePath = keystoreProps.getProperty("storeFile")
                 storeFile = if (storePath.startsWith("~/")) {
                     File(System.getProperty("user.home"), storePath.removePrefix("~/"))
                 } else {
                     rootProject.file(storePath)
                 }
-                storePassword = keystoreProps.getProperty("storePassword")
+                storePassword = keystorePassword
                 keyAlias = keystoreProps.getProperty("keyAlias")
-                keyPassword = keystoreProps.getProperty("keyPassword")
+                // PKCS12 protects the key with the store password; keytool will not
+                // let the two differ, so there is only ever one secret to carry.
+                keyPassword = keystorePassword
             }
         }
     }

@@ -140,6 +140,31 @@ $tag = "v$Version"
 
 if (git tag --list $tag) { Fail "Tag $tag already exists locally." }
 
+# --- Signing password --------------------------------------------------------
+# Decrypted only into this process's environment, never onto disk and never onto
+# a command line (a -P property would show up in the process list).
+$pwFile = Join-Path $env:USERPROFILE '.android-keys\pipe.video-release.pw'
+if (Test-Path $pwFile) {
+    try {
+        # .Trim(): Set-Content leaves a trailing newline that ConvertTo-SecureString
+        # rejects outright as a malformed blob.
+        $secure = (Get-Content $pwFile -Raw).Trim() | ConvertTo-SecureString
+    } catch {
+        Fail @"
+Could not decrypt $pwFile.
+DPAPI ties it to the Windows account that created it, so this fails if the file
+was copied from another machine or another user. Re-run:
+    .\scripts\set-signing-password.ps1
+"@
+    }
+    $env:PIPE_KEYSTORE_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringUni(
+        [Runtime.InteropServices.Marshal]::SecureStringToGlobalAllocUnicode($secure))
+    Ok "Signing password unlocked for this build"
+} else {
+    Write-Host "  .. no encrypted password at $pwFile" -ForegroundColor Yellow
+    Write-Host "     the build would fall back to the debug key; run scripts\set-signing-password.ps1" -ForegroundColor Yellow
+}
+
 # --- Build -------------------------------------------------------------------
 $builtApk = Join-Path $repoRoot 'app/build/outputs/apk/release/app-release.apk'
 if ($SkipBuild) {
@@ -152,6 +177,36 @@ if ($SkipBuild) {
     if (-not (Test-Path $builtApk)) { Fail "APK not found at $builtApk" }
     $sizeMb = [math]::Round((Get-Item $builtApk).Length / 1MB, 1)
     Ok "APK built ($sizeMb MB)"
+}
+
+# The password is only needed by Gradle; drop it as soon as the build is over.
+$env:PIPE_KEYSTORE_PASSWORD = $null
+
+# --- Signature check ---------------------------------------------------------
+# The debug key is a fallback that fires silently, and its certificate is public:
+# anyone could forge an update. Worse, a signature cannot be changed after the
+# fact - shipping one debug-signed APK strands every install on it forever. So
+# refuse to publish before the tag is pushed, not after.
+$sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }
+$buildTools = Get-ChildItem "$sdk\build-tools" -Directory -ErrorAction SilentlyContinue |
+    Sort-Object Name -Descending | Select-Object -First 1
+$apksigner = if ($buildTools) { Join-Path $buildTools.FullName 'apksigner.bat' } else { $null }
+
+if ($apksigner -and (Test-Path $apksigner)) {
+    $certs = & $apksigner verify --print-certs $builtApk
+    if ($LASTEXITCODE -ne 0) { Fail "APK is not signed at all." }
+    $signer = ($certs | Select-String 'certificate DN:' | Select-Object -First 1).ToString().Trim()
+    if ($certs -match 'CN=Android Debug') {
+        Fail @"
+This APK is signed with the Android DEBUG key - refusing to publish it.
+That key is identical on every machine, so anyone could ship a forged update,
+and installs could never migrate to a real key without uninstalling first.
+Fix: run .\scripts\set-signing-password.ps1, then release again.
+"@
+    }
+    Ok "Signed by $signer"
+} else {
+    Write-Host "  .. apksigner not found; signature NOT verified" -ForegroundColor Yellow
 }
 
 # Ship the APK under a versioned name.

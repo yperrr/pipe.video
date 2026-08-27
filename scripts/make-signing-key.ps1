@@ -101,18 +101,24 @@ $storeRef = if ($KeystorePath.StartsWith($env:USERPROFILE)) {
 }
 
 $propsFile = Join-Path $repoRoot 'keystore.properties'
+# Names the key, holds no secret: the password lives DPAPI-encrypted next to the
+# keystore and reaches Gradle through the environment (see set-signing-password.ps1).
 $propsText = @(
     "storeFile=$storeRef"
-    "storePassword=$plain1"
     "keyAlias=$Alias"
-    "keyPassword=$plain1"
 ) -join "`n"
 
 # Not Set-Content -Encoding utf8: Windows PowerShell 5.1 prepends a BOM, and
 # java.util.Properties.load() folds it into the first key name - the build then
 # reads a null storeFile and dies with an unexplained NullPointerException.
 [System.IO.File]::WriteAllText($propsFile, "$propsText`n", [System.Text.UTF8Encoding]::new($false))
-Ok "keystore.properties written (gitignored)"
+Ok "keystore.properties written (gitignored, no secret)"
+
+# ConvertFrom-SecureString with no -Key uses DPAPI, scoped to this Windows account.
+$pwFile = Join-Path (Split-Path -Parent $KeystorePath) `
+    ([IO.Path]::GetFileNameWithoutExtension($KeystorePath) + '.pw')
+ConvertFrom-SecureString -SecureString $pw1 | Set-Content $pwFile -Encoding ascii
+Ok "Encrypted password -> $pwFile"
 
 Write-Host ""
 Write-Host "Back up now, before publishing anything:" -ForegroundColor Yellow
