@@ -36,8 +36,8 @@ android {
         applicationId = "pipe.video.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.0"
+        versionCode = 5
+        versionName = "1.1.0"
 
         // Build number shown by the splash screen: the CI-provided one, else the
         // git commit count, else the versionCode (source archive with no .git).
