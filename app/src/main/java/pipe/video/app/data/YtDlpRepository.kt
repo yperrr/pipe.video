@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import pipe.video.app.domain.ClipAlignment
 import pipe.video.app.domain.ClipResult
 import pipe.video.app.domain.MediaInfo
 import pipe.video.app.domain.OutputFormat
@@ -225,7 +226,7 @@ class YtDlpRepository @Inject constructor(
             // the end and trim the exact end locally right after (stream copy).
             addOption(
                 "--download-sections",
-                "*${TimeCode.toSeconds(range.startMs)}-${TimeCode.toSeconds(range.endMs + END_PAD_MS)}",
+                "*${TimeCode.toSeconds(range.startMs)}-${TimeCode.toSeconds(ClipAlignment.sectionEndMs(range.endMs))}",
             )
             addOption("--force-keyframes-at-cuts")
             applyFormatOptions(format, embedTags = isMusic)
@@ -263,15 +264,16 @@ class YtDlpRepository @Inject constructor(
                 // tail padding: measure the real duration, derive the head excess,
                 // and cut head+tail precisely so preview, result AND subtitle cue
                 // windows all share the same timeline.
-                val clipMs = range.durationMs
+                val clipMs = ClipAlignment.cutDurationMs(range)
                 val measuredMs = ffmpeg.durationOf(produced)
-                val headMs = ((measuredMs ?: 0L) - (clipMs + END_PAD_MS)).coerceAtLeast(0L)
-                Log.i(TAG, "align: measured=${measuredMs}ms expected=${clipMs + END_PAD_MS}ms head=${headMs}ms")
-                val exact = if (headMs > 120) {
-                    ffmpeg.trimExact(produced, headMs, clipMs) ?: produced
-                } else {
-                    ffmpeg.trimTo(produced, clipMs) ?: produced
-                }
+                val headMs = ClipAlignment.headMs(measuredMs, clipMs)
+                Log.i(TAG, "align: measured=${measuredMs}ms expected=${clipMs + ClipAlignment.END_PAD_MS}ms head=${headMs}ms")
+                // Always re-encode this cut, even with nothing to drop at the head.
+                // A stream copy can only end on a packet boundary, so it overshoots
+                // the requested duration and leaves the audio and video tracks
+                // different lengths - the clip then no longer matches the window the
+                // preview showed. Re-encoding is the only way `-t` lands exactly.
+                val exact = ffmpeg.trimExact(produced, headMs, clipMs) ?: produced
                 // Post-processing: mix onto a picked visual, or auto-crop borders.
                 // Our ffmpeg passes report real progress (parsed from `time=`).
                 val cropped: File? = when {
@@ -494,7 +496,6 @@ class YtDlpRepository @Inject constructor(
         const val TAG = "YtDlpRepository"
 
         /** Tail padding downloaded past the end bound, trimmed off locally after. */
-        const val END_PAD_MS = 3_000L
 
         /** yt-dlp output markers meaning "download finished, now converting". */
         val POSTPROCESS_MARKERS = listOf(

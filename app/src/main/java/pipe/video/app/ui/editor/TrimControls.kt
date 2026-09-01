@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -103,12 +104,25 @@ private fun TimecodeField(
 ) {
     // Local editable text, re-synced whenever the source value changes.
     var text by remember(valueMs) { mutableStateOf(TimeCode.format(valueMs)) }
+    // Committing only on the IME "Done" action loses a typed timecode the moment
+    // focus moves elsewhere - the field keeps showing it while the trim range has
+    // silently stayed put. Commit on the way out too, and put back the real value
+    // when what was typed cannot be parsed.
+    var hadFocus by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { state ->
+                    if (hadFocus && !state.isFocused) {
+                        val parsed = TimeCode.parse(text)
+                        if (parsed != null) onCommit(parsed) else text = TimeCode.format(valueMs)
+                    }
+                    hadFocus = state.isFocused
+                },
             singleLine = true,
             label = { Text(label) },
             trailingIcon = {

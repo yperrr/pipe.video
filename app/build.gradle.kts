@@ -161,4 +161,6 @@ dependencies {
     implementation(libs.youtubedl.ffmpeg)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation(libs.junit)
 }
