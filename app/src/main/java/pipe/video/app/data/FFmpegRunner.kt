@@ -246,32 +246,6 @@ class FFmpegRunner @Inject constructor(
         return output
     }
 
-    /**
-     * Trims [input] to exactly [durationMs] from its start, using stream copy
-     * (fast, no re-encode). End cuts don't need keyframes, so this is accurate to
-     * ~one frame. Used to fix yt-dlp sometimes shortening the section's tail:
-     * we download a padded section, then cut the exact end locally.
-     */
-    fun trimTo(input: File, durationMs: Long): File? {
-        if (!isAvailable || durationMs <= 0) return null
-        val output = File(input.parentFile, input.nameWithoutExtension + "_t." + input.extension)
-        val seconds = String.format(java.util.Locale.US, "%.3f", durationMs / 1000.0)
-        val log = runCatching {
-            run("-hide_banner", "-y", "-i", input.absolutePath, "-t", seconds, "-c", "copy", output.absolutePath)
-        }.getOrElse {
-            Log.e(TAG, "trimTo failed", it)
-            return null
-        }
-        if (!output.exists() || output.length() == 0L) {
-            Log.e(TAG, "trimTo produced no file. log tail: ${log.takeLast(300)}")
-            output.delete()
-            return null
-        }
-        input.delete()
-        Log.i(TAG, "trimTo ${seconds}s -> ${output.name} (${output.length()} bytes)")
-        return output
-    }
-
     /** A caption PNG shown from [startMs] to [endMs] (relative to clip start). */
     data class TimedCaption(val path: String, val startMs: Long, val endMs: Long)
 

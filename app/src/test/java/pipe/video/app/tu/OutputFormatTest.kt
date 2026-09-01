@@ -1,5 +1,6 @@
-package pipe.video.app.domain
+package pipe.video.app.tu
 
+import pipe.video.app.domain.OutputFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

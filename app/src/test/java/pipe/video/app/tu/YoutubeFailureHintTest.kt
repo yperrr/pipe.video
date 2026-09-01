@@ -1,6 +1,7 @@
-package pipe.video.app.data
+package pipe.video.app.tu
 
 import pipe.video.app.R
+import pipe.video.app.data.youtubeFailureHint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

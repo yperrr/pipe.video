@@ -52,6 +52,10 @@ android {
             ).padStart(5, '0')
         buildConfigField("String", "BUILD_NUMBER", "\"$buildNumber\"")
 
+        // Assembly tests (src/androidTest) drive the real bundled ffmpeg, so
+        // they only mean anything on a device - there is no desktop ffmpeg here.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
         // youtubedl-android bundles native Python/ffmpeg per-ABI. Limit to the
         // common phone ABIs to keep the APK reasonable.
         ndk {
@@ -81,6 +85,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Install alongside the release app instead of replacing it: the two
+            // are signed with different keys, so Android would demand an uninstall
+            // first - wiping settings and the Instagram session every time the
+            // assembly tests run.
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -163,4 +174,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
