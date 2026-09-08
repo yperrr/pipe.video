@@ -2,6 +2,7 @@ package pipe.video.app.ta
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -59,9 +60,8 @@ class CutExactnessAssemblyTest {
     @Test
     fun trimExactProducesTheSelectedLength() {
         val src = source(ClipAlignment.sectionEndMs(selection.durationMs))   // 13000 ms
-        val head = ClipAlignment.headMs(FfmpegFixture.durationMs(context, src), selection.durationMs)
 
-        val out = runner.trimExact(src, head, ClipAlignment.cutDurationMs(selection))
+        val out = runner.trimExact(src, ClipAlignment.cutDurationMs(selection))
         assertNotNull("trimExact produced nothing", out)
 
         val measured = FfmpegFixture.durationMs(context, out!!)!!
@@ -72,26 +72,34 @@ class CutExactnessAssemblyTest {
     }
 
     @Test
-    fun trimExactDropsTheLeadInInsteadOfShiftingTheClip() {
-        // A segment that starts early by more than the old 120 ms threshold: the
-        // clip used to keep that lead-in and lose as much from its end.
-        val leadInMs = 200L
-        val src = source(ClipAlignment.sectionEndMs(selection.durationMs) + leadInMs)
-        val head = ClipAlignment.headMs(FfmpegFixture.durationMs(context, src), selection.durationMs)
-        assertTrue("head should have been detected, got ${head}ms", head >= leadInMs - frameMs)
+    fun anOverlongSegmentDoesNotShiftTheClip() {
+        // The regression this exists for: when yt-dlp returned more than the
+        // selection plus padding, the excess was read as lead-in and skipped, so
+        // the clip started that much late. Length alone cannot catch it — the clip
+        // was the right length, just of the wrong moment. Compare the pictures.
+        val overlongMs = ClipAlignment.sectionEndMs(selection.durationMs) + 400
+        // 400 ms of black at the front: exactly the excess the old code would have
+        // mistaken for lead-in and skipped.
+        val src = FfmpegFixture.makeMarkedSource(
+            context, File(workDir, "marked.mp4"), leadMs = 400, totalMs = overlongMs,
+        )
 
-        val out = runner.trimExact(src, head, ClipAlignment.cutDurationMs(selection))!!
-        val measured = FfmpegFixture.durationMs(context, out)!!
+        val out = runner.trimExact(src, ClipAlignment.cutDurationMs(selection))
+        assertNotNull("trimExact produced nothing", out)
+
+        val luma = FfmpegFixture.firstFrameLuma(context, out!!)
+        assertNotNull("could not read the clip's first frame", luma)
         assertTrue(
-            "expected ${selection.durationMs}ms +/- ${frameMs}ms, got ${measured}ms",
-            ClipAlignment.matchesSelection(measured, selection, frameMs),
+            "the clip starts on a bright frame (luma ${luma}), so it skipped the " +
+                "black lead-in and begins later than the selection",
+            luma!! < 40,
         )
     }
 
     @Test
     fun trimExactKeepsAudioAndVideoTheSameLength() {
         val src = source(ClipAlignment.sectionEndMs(selection.durationMs))
-        val out = runner.trimExact(src, 0, ClipAlignment.cutDurationMs(selection))!!
+        val out = runner.trimExact(src, ClipAlignment.cutDurationMs(selection))!!
 
         // Read from the MP4 header rather than ffmpeg's summary: the container
         // duration hides a divergence between the tracks, and that divergence is
@@ -119,7 +127,7 @@ class CutExactnessAssemblyTest {
         )
         val copyOff = abs(FfmpegFixture.durationMs(context, copied)!! - want)
 
-        val exact = runner.trimExact(source(ClipAlignment.sectionEndMs(want)), 0, want)
+        val exact = runner.trimExact(source(ClipAlignment.sectionEndMs(want)), want)
         assertNotNull("trimExact produced nothing", exact)
         val exactOff = abs(FfmpegFixture.durationMs(context, exact!!)!! - want)
 
@@ -132,7 +140,7 @@ class CutExactnessAssemblyTest {
         // The crop pass runs after the cut and sets no -t of its own, so it must
         // hand back exactly what it was given.
         val src = source(ClipAlignment.sectionEndMs(selection.durationMs))
-        val cut = runner.trimExact(src, 0, ClipAlignment.cutDurationMs(selection))!!
+        val cut = runner.trimExact(src, ClipAlignment.cutDurationMs(selection))!!
         val before = FfmpegFixture.durationMs(context, cut)!!
 
         val cropped = runner.applyCropFilter(cut, "crop=320:180:0:0")

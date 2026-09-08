@@ -22,17 +22,20 @@ object ClipAlignment {
     fun sectionEndMs(endMs: Long, padMs: Long = END_PAD_MS): Long = endMs + padMs
 
     /**
-     * Lead-in to drop from the downloaded segment, inferred from its total length.
+     * Where the cut starts inside the downloaded segment: always the beginning.
      *
-     * yt-dlp may start a segment at the keyframe *before* the requested point. The
-     * excess is whatever the segment has beyond the selection plus the padding.
+     * This used to be inferred as `measured - (clip + padding)`, on the theory that
+     * any excess length was lead-in. That is one equation for two unknowns: an
+     * overlong *tail* — yt-dlp ending on the keyframe after the requested point —
+     * reads as an overlong *head*, and the clip is then cut that much late. A
+     * mis-placed clip is worse than a slightly padded one, and the shift was
+     * systematic rather than occasional.
      *
-     * This is an inference from a single measurement, not a reading of the real
-     * offset: it silently blames the head for any shortfall in the tail. Hence the
-     * clamp at zero, and hence [cutDurationMs] never derives the length from it.
+     * `--force-keyframes-at-cuts` makes yt-dlp re-encode at the section start, so
+     * the segment already begins where it was asked to. Nothing has to be dropped,
+     * and nothing is guessed.
      */
-    fun headMs(measuredMs: Long?, clipMs: Long, padMs: Long = END_PAD_MS): Long =
-        ((measuredMs ?: 0L) - (clipMs + padMs)).coerceAtLeast(0L)
+    const val CUT_START_MS = 0L
 
     /**
      * Length to cut, which is the selection's own length and nothing else.

@@ -81,6 +81,48 @@ object FfmpegFixture {
     }
 
     /**
+     * Mean luma of the first decoded frame, 0-255.
+     *
+     * Frame checksums cannot answer "does the clip start here": the cut re-encodes,
+     * so identical content yields different pixels. Brightness survives that, which
+     * is why [makeMarkedSource] puts a black run at the front — a clip that starts
+     * late is bright, and no amount of codec noise changes that.
+     */
+    fun firstFrameLuma(context: Context, file: File): Int? {
+        val log = run(
+            context, "-hide_banner", "-i", file.absolutePath,
+            "-vf", "showinfo", "-frames:v", "1", "-f", "null", "-",
+        )
+        val hit = Regex("""mean:\[\s*(\d+)""").find(log)?.groupValues?.get(1)?.toInt()
+        if (hit == null) {
+            android.util.Log.w("FfmpegFixture", "no mean in showinfo; tail=" + log.takeLast(600))
+        }
+        return hit
+    }
+
+    /**
+     * A source whose opening [leadMs] is pure black, the rest a test pattern.
+     *
+     * Gives the first frame a position the test can read back: only a clip that
+     * begins at the segment's start is dark.
+     */
+    fun makeMarkedSource(context: Context, dest: File, leadMs: Long, totalMs: Long): File {
+        fun sec(ms: Long) = String.format(java.util.Locale.US, "%.3f", ms / 1000.0)
+        run(
+            context,
+            "-hide_banner", "-y",
+            "-f", "lavfi", "-i", "color=c=black:s=640x360:r=24000/1001:d=${sec(leadMs)}",
+            "-f", "lavfi", "-i",
+            "testsrc2=s=640x360:r=24000/1001:d=${sec(totalMs - leadMs)}",
+            "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[v]",
+            "-map", "[v]",
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+            dest.absolutePath,
+        )
+        return dest
+    }
+
+    /**
      * Duration in ms read from the container, via ffmpeg's own report.
      *
      * Deliberately not [pipe.video.app.data.FFmpegRunner.durationOf]: a test that

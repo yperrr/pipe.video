@@ -210,17 +210,17 @@ class FFmpegRunner @Inject constructor(
     }
 
     /**
-     * Frame-accurate trim: drops [headMs] from the start and keeps [durationMs].
+     * Frame-accurate trim: keeps the first [durationMs] of [input].
      * Re-encodes (the clip is short, so this is cheap) — used when yt-dlp delivered
      * extra lead-in before the requested start, which would shift subtitles.
      */
-    fun trimExact(input: File, headMs: Long, durationMs: Long): File? {
+    fun trimExact(input: File, durationMs: Long): File? {
         if (!isAvailable || durationMs <= 0) return null
         val isAudio = input.extension.lowercase() == "mp3"
         val output = File(input.parentFile, input.nameWithoutExtension + "_t." + input.extension)
         val args = mutableListOf(
             "-hide_banner", "-y",
-            "-ss", sec(headMs), "-i", input.absolutePath, "-t", sec(durationMs),
+            "-i", input.absolutePath, "-t", sec(durationMs),
         )
         if (isAudio) {
             args += listOf("-c:a", "libmp3lame", "-q:a", "2")
@@ -242,7 +242,7 @@ class FFmpegRunner @Inject constructor(
             return null
         }
         input.delete()
-        Log.i(TAG, "trimExact head=${headMs}ms dur=${durationMs}ms -> ${output.name}")
+        Log.i(TAG, "trimExact dur=${durationMs}ms -> ${output.name}")
         return output
     }
 

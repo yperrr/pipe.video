@@ -273,14 +273,18 @@ class YtDlpRepository @Inject constructor(
                 // windows all share the same timeline.
                 val clipMs = ClipAlignment.cutDurationMs(range)
                 val measuredMs = ffmpeg.durationOf(produced)
-                val headMs = ClipAlignment.headMs(measuredMs, clipMs)
-                Log.i(TAG, "align: measured=${measuredMs}ms expected=${clipMs + ClipAlignment.END_PAD_MS}ms head=${headMs}ms")
+                // Length only. Where to start is not in question: see CUT_START_MS.
+                Log.i(
+                    TAG,
+                    "align: measured=${measuredMs}ms expected=" +
+                        "${clipMs + ClipAlignment.END_PAD_MS}ms cut=${clipMs}ms",
+                )
                 // Always re-encode this cut, even with nothing to drop at the head.
                 // A stream copy can only end on a packet boundary, so it overshoots
                 // the requested duration and leaves the audio and video tracks
                 // different lengths - the clip then no longer matches the window the
                 // preview showed. Re-encoding is the only way `-t` lands exactly.
-                val exact = ffmpeg.trimExact(produced, headMs, clipMs) ?: produced
+                val exact = ffmpeg.trimExact(produced, clipMs) ?: produced
                 // Post-processing: mix onto a picked visual, or auto-crop borders.
                 // Our ffmpeg passes report real progress (parsed from `time=`).
                 val cropped: File? = when {

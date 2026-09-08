@@ -34,37 +34,6 @@ class ClipAlignmentTest {
     }
 
     @Test
-    fun `head is the excess over selection plus padding`() {
-        // Real measurement from the device: 13010 ms for a 13000 ms request.
-        assertEquals(10, ClipAlignment.headMs(measuredMs = 13_010, clipMs = 10_000))
-    }
-
-    @Test
-    fun `head is zero when the segment is exactly as asked`() {
-        assertEquals(0, ClipAlignment.headMs(measuredMs = 13_000, clipMs = 10_000))
-    }
-
-    @Test
-    fun `head never goes negative when the tail came up short`() {
-        // yt-dlp delivered less padding than requested; blaming the head for it
-        // would seek backwards past the start of the file.
-        assertEquals(0, ClipAlignment.headMs(measuredMs = 12_400, clipMs = 10_000))
-    }
-
-    @Test
-    fun `head is zero when the segment could not be measured`() {
-        assertEquals(0, ClipAlignment.headMs(measuredMs = null, clipMs = 10_000))
-    }
-
-    @Test
-    fun `a small head is still corrected`() {
-        // Regression guard: a 100 ms lead-in used to fall under a 120 ms threshold
-        // and be kept, shifting the whole clip earlier by that much.
-        assertEquals(100, ClipAlignment.headMs(measuredMs = 13_100, clipMs = 10_000))
-        assertTrue(ClipAlignment.headMs(measuredMs = 13_100, clipMs = 10_000) > 0)
-    }
-
-    @Test
     fun `a file within one frame of the selection counts as matching`() {
         val frame = ClipAlignment.framePeriodMs(24_000, 1001)   // 23.976 fps
         val tolerance = frame.toLong() + 1
@@ -98,5 +67,21 @@ class ClipAlignmentTest {
     @Test
     fun `an inverted range has no negative duration`() {
         assertEquals(0, TrimRange(startMs = 5_000, endMs = 1_000).durationMs)
+    }
+
+    @Test
+    fun `the cut always starts at the beginning of the segment`() {
+        // Nothing about the downloaded segment may move the start. The old code
+        // derived a lead-in from the total length, which turned an overlong tail
+        // into a late clip; CUT_START_MS records that this is settled, not tuned.
+        assertEquals(0L, ClipAlignment.CUT_START_MS)
+    }
+
+    @Test
+    fun `an overlong segment does not change the length that gets cut`() {
+        // 400 ms of tail overshoot used to become 400 ms of phantom lead-in.
+        val range = TrimRange(startMs = 140_000, endMs = 150_000)
+        assertEquals(10_000L, ClipAlignment.cutDurationMs(range))
+        assertEquals(13_000L, ClipAlignment.sectionEndMs(range.durationMs))
     }
 }
