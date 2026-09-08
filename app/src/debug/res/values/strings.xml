@@ -1,0 +1,8 @@
+<resources>
+    <!--
+        The debug variant installs beside the release one (applicationIdSuffix
+        ".debug"), so without its own name the launcher shows two identical
+        "pipe.video" icons and the clone is indistinguishable from the real app.
+    -->
+    <string name="app_name">pipe.video debug</string>
+</resources>
