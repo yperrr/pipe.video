@@ -114,4 +114,5 @@
     <string name="settings_channel_nightly_hint">YouTube के सुधार यहाँ स्थिर संस्करण से हफ्तों पहले आते हैं।</string>
     <string name="error_yt_no_format">YouTube ने कोई चलाने योग्य स्ट्रीम नहीं लौटाई। yt-dlp अपडेट करें, या सेटिंग्स में प्लेबैक क्लाइंट बदलें।</string>
     <string name="error_yt_bot_check">YouTube ने बॉट जाँच से अनुरोध रोक दिया। yt-dlp अपडेट करें, या सेटिंग्स में प्लेबैक क्लाइंट बदलें।</string>
+    <string name="error_yt_age_restricted">यह वीडियो आयु-प्रतिबंधित है। YouTube इसे केवल साइन-इन किए वयस्क खाते को देता है, इसलिए कोई भी डाउनलोड सेटिंग इस तक नहीं पहुँच सकती।</string>
 </resources>

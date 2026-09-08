@@ -130,4 +130,5 @@
     <string name="settings_channel_nightly_hint">Les correctifs YouTube y arrivent des semaines avant la version stable.</string>
     <string name="error_yt_no_format">YouTube n\'a renvoyé aucun flux lisible. Mettez yt-dlp à jour, ou changez les clients de lecture dans les réglages.</string>
     <string name="error_yt_bot_check">YouTube a bloqué la requête par une vérification anti-robot. Mettez yt-dlp à jour, ou changez les clients de lecture dans les réglages.</string>
+    <string name="error_yt_age_restricted">Cette vidéo est réservée aux adultes. YouTube ne la fournit qu\'à un compte connecté et vérifié : aucun réglage de téléchargement ne peut y accéder.</string>
 </resources>

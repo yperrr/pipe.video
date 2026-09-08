@@ -114,4 +114,5 @@
     <string name="settings_channel_nightly_hint">تصل إصلاحات يوتيوب هنا قبل الإصدار المستقر بأسابيع.</string>
     <string name="error_yt_no_format">لم يُرجع يوتيوب أي بث قابل للتشغيل. حدّث yt-dlp أو غيّر عملاء التشغيل في الإعدادات.</string>
     <string name="error_yt_bot_check">حظر يوتيوب الطلب بفحص مكافحة الروبوتات. حدّث yt-dlp أو غيّر عملاء التشغيل في الإعدادات.</string>
+    <string name="error_yt_age_restricted">هذا الفيديو مقيَّد بالعمر. لا يقدّمه يوتيوب إلا لحساب بالغ مسجَّل الدخول، لذا لا يمكن لأي إعداد تنزيل الوصول إليه.</string>
 </resources>

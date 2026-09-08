@@ -114,4 +114,5 @@
     <string name="settings_channel_nightly_hint">YouTube düzeltmeleri buraya kararlı sürümden haftalar önce gelir.</string>
     <string name="error_yt_no_format">YouTube oynatılabilir bir akış döndürmedi. yt-dlp\'yi güncelleyin veya ayarlardan oynatma istemcilerini değiştirin.</string>
     <string name="error_yt_bot_check">YouTube isteği bir bot doğrulamasıyla engelledi. yt-dlp\'yi güncelleyin veya ayarlardan oynatma istemcilerini değiştirin.</string>
+    <string name="error_yt_age_restricted">Bu video yaş sınırlıdır. YouTube onu yalnızca oturum açmış yetişkin bir hesaba verir; hiçbir indirme ayarı buna erişemez.</string>
 </resources>

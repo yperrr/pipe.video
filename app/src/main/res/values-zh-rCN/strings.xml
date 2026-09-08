@@ -114,4 +114,5 @@
     <string name="settings_channel_nightly_hint">YouTube 的修复会比稳定版提前数周出现在这里。</string>
     <string name="error_yt_no_format">YouTube 未返回可播放的流。请更新 yt-dlp，或在设置中更改播放客户端。</string>
     <string name="error_yt_bot_check">YouTube 以机器人验证拦截了此请求。请更新 yt-dlp，或在设置中更改播放客户端。</string>
+    <string name="error_yt_age_restricted">此视频有年龄限制。YouTube 仅向已登录的成人账号提供，因此任何下载设置都无法获取。</string>
 </resources>

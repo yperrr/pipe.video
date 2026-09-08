@@ -125,4 +125,5 @@
     <string name="settings_channel_nightly_hint">Las correcciones de YouTube llegan aquí semanas antes que a la versión estable.</string>
     <string name="error_yt_no_format">YouTube no devolvió ningún flujo reproducible. Actualiza yt-dlp o cambia los clientes de reproducción en los ajustes.</string>
     <string name="error_yt_bot_check">YouTube bloqueó la solicitud con una verificación antirrobots. Actualiza yt-dlp o cambia los clientes de reproducción en los ajustes.</string>
+    <string name="error_yt_age_restricted">Este vídeo tiene restricción de edad. YouTube solo lo entrega a una cuenta adulta con sesión iniciada, así que ningún ajuste de descarga puede acceder a él.</string>
 </resources>

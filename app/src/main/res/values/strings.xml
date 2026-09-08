@@ -146,4 +146,5 @@
     <string name="settings_channel_nightly_hint">YouTube fixes land here weeks before stable.</string>
     <string name="error_yt_no_format">YouTube returned no playable stream. Update yt-dlp, or change the player clients in Settings.</string>
     <string name="error_yt_bot_check">YouTube blocked the request with a bot check. Update yt-dlp, or change the player clients in Settings.</string>
+    <string name="error_yt_age_restricted">This video is age-restricted. YouTube only serves it to a signed-in adult account, so no download setting can reach it.</string>
 </resources>

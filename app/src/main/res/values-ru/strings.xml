@@ -125,4 +125,5 @@
     <string name="settings_channel_nightly_hint">Исправления для YouTube появляются здесь на недели раньше стабильной версии.</string>
     <string name="error_yt_no_format">YouTube не вернул воспроизводимый поток. Обновите yt-dlp или измените клиенты воспроизведения в настройках.</string>
     <string name="error_yt_bot_check">YouTube заблокировал запрос проверкой на робота. Обновите yt-dlp или измените клиенты воспроизведения в настройках.</string>
+    <string name="error_yt_age_restricted">Это видео с возрастным ограничением. YouTube отдаёт его только вошедшему в аккаунт взрослому пользователю — никакая настройка загрузки не поможет.</string>
 </resources>

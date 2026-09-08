@@ -114,4 +114,5 @@
     <string name="settings_channel_nightly_hint">YouTube の修正は安定版より数週間早くここに届きます。</string>
     <string name="error_yt_no_format">YouTube が再生可能なストリームを返しませんでした。yt-dlp を更新するか、設定で再生クライアントを変更してください。</string>
     <string name="error_yt_bot_check">YouTube がボット確認でリクエストをブロックしました。yt-dlp を更新するか、設定で再生クライアントを変更してください。</string>
+    <string name="error_yt_age_restricted">この動画は年齢制限付きです。YouTube はログイン済みの成人アカウントにしか配信しないため、どのダウンロード設定でも取得できません。</string>
 </resources>

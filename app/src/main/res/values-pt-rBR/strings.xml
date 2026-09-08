@@ -125,4 +125,5 @@
     <string name="settings_channel_nightly_hint">As correções do YouTube chegam aqui semanas antes da versão estável.</string>
     <string name="error_yt_no_format">O YouTube não retornou nenhum fluxo reproduzível. Atualize o yt-dlp ou altere os clientes de reprodução nas configurações.</string>
     <string name="error_yt_bot_check">O YouTube bloqueou a solicitação com uma verificação antirrobô. Atualize o yt-dlp ou altere os clientes de reprodução nas configurações.</string>
+    <string name="error_yt_age_restricted">Este vídeo tem restrição de idade. O YouTube só o entrega a uma conta adulta conectada, portanto nenhuma configuração de download consegue acessá-lo.</string>
 </resources>

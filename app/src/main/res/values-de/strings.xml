@@ -125,4 +125,5 @@
     <string name="settings_channel_nightly_hint">YouTube-Korrekturen erscheinen hier Wochen vor der stabilen Version.</string>
     <string name="error_yt_no_format">YouTube hat keinen abspielbaren Stream geliefert. Aktualisiere yt-dlp oder ändere die Wiedergabe-Clients in den Einstellungen.</string>
     <string name="error_yt_bot_check">YouTube hat die Anfrage mit einer Bot-Prüfung blockiert. Aktualisiere yt-dlp oder ändere die Wiedergabe-Clients in den Einstellungen.</string>
+    <string name="error_yt_age_restricted">Dieses Video ist altersbeschränkt. YouTube liefert es nur an ein angemeldetes, verifiziertes Konto — keine Download-Einstellung kommt daran vorbei.</string>
 </resources>

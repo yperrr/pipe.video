@@ -49,4 +49,29 @@ class YoutubeFailureHintTest {
     fun `a missing message is not a hint`() {
         assertNull(youtubeFailureHint(null))
     }
+
+    @Test
+    fun `age restriction is not reported as a bot check`() {
+        // Measured on device: every player_client returns this for an age-gated
+        // video. Conflating it with the bot check told people to change clients,
+        // which cannot possibly help.
+        val raw = "ERROR: [youtube] JXINMzoN7Ac: Sign in to confirm your age. " +
+            "This video may be inappropriate for some users."
+        assertEquals(R.string.error_yt_age_restricted, youtubeFailureHint(raw))
+    }
+
+    @Test
+    fun `the shorter age wording is recognised too`() {
+        // Clients differ: some omit the "inappropriate for some users" half.
+        val raw = "ERROR: [youtube] JXINMzoN7Ac: Sign in to confirm your age. " +
+            "Use --cookies-from-browser or --cookies for the authentication."
+        assertEquals(R.string.error_yt_age_restricted, youtubeFailureHint(raw))
+    }
+
+    @Test
+    fun `a real bot check still maps to the bot check message`() {
+        val raw = "ERROR: [youtube] abc: Sign in to confirm you're not a bot. " +
+            "Use --cookies-from-browser or --cookies for the authentication."
+        assertEquals(R.string.error_yt_bot_check, youtubeFailureHint(raw))
+    }
 }

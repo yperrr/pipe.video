@@ -51,6 +51,13 @@ fun youtubeFailureHint(raw: String?): Int? = when {
     // list came back empty - not that some requested quality was missing.
     raw.contains("Requested format is not available", ignoreCase = true) ->
         R.string.error_yt_no_format
+    // Both age gate and bot check open with "Sign in to confirm", and they used to
+    // be conflated here - which sent people changing player clients over a video no
+    // client can reach. Age first, since it is the more specific match.
+    raw.contains("confirm your age", ignoreCase = true) ||
+        raw.contains("inappropriate for some users", ignoreCase = true) ||
+        raw.contains("age-restricted", ignoreCase = true) ->
+        R.string.error_yt_age_restricted
     raw.contains("not a bot", ignoreCase = true) ||
         raw.contains("Sign in to confirm", ignoreCase = true) ->
         R.string.error_yt_bot_check
