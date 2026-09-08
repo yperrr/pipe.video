@@ -29,6 +29,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +62,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import pipe.video.app.R
+import pipe.video.app.data.CookieService
 import pipe.video.app.data.DEFAULT_YOUTUBE_CLIENTS
 import pipe.video.app.data.UpdateChannel
 import pipe.video.app.domain.OutputFormat
@@ -88,18 +90,18 @@ private val LANGUAGES = listOf(
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    onOpenInstagramLogin: () -> Unit,
+    onOpenLogin: (CookieService) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val settings by viewModel.settings.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
-    val instagramConnected by viewModel.instagramConnected.collectAsState()
+    val connected by viewModel.connected.collectAsState()
 
-    // Refresh Instagram connection state when returning from the login screen.
+    // Re-read every service’s connection state when returning from a login screen.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshInstagram()
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshConnections()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -163,26 +165,14 @@ fun SettingsScreen(
             }
 
             SettingsSection(R.string.settings_instagram, Icons.Filled.Tune) {
-                Text(
-                    stringResource(
-                        if (instagramConnected) R.string.instagram_connected_hint
-                        else R.string.instagram_hint,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
+                SignInRow(
+                    service = CookieService.INSTAGRAM,
+                    isConnected = CookieService.INSTAGRAM in connected,
+                    hintRes = R.string.instagram_hint,
+                    connectedHintRes = R.string.instagram_connected_hint,
+                    onSignIn = onOpenLogin,
+                    onSignOut = viewModel::disconnect,
                 )
-                OutlinedButton(
-                    onClick = {
-                        if (instagramConnected) viewModel.disconnectInstagram()
-                        else onOpenInstagramLogin()
-                    },
-                ) {
-                    Text(
-                        stringResource(
-                            if (instagramConnected) R.string.instagram_disconnect
-                            else R.string.instagram_connect,
-                        ),
-                    )
-                }
             }
 
             SettingsSection(R.string.settings_section_maintenance, Icons.Filled.SystemUpdate) {
@@ -218,6 +208,15 @@ fun SettingsScreen(
             }
 
             SettingsSection(R.string.settings_section_youtube, Icons.Filled.SmartDisplay) {
+                SignInRow(
+                    service = CookieService.YOUTUBE,
+                    isConnected = CookieService.YOUTUBE in connected,
+                    hintRes = R.string.youtube_hint,
+                    connectedHintRes = R.string.youtube_connected_hint,
+                    onSignIn = onOpenLogin,
+                    onSignOut = viewModel::disconnect,
+                )
+                HorizontalDivider()
                 Text(
                     stringResource(R.string.settings_yt_clients_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -262,6 +261,27 @@ fun SettingsScreen(
                     .padding(vertical = 8.dp),
             )
         }
+    }
+}
+
+/** Sign in / sign out for one service, with the hint that matches its state. */
+@Composable
+private fun SignInRow(
+    service: CookieService,
+    isConnected: Boolean,
+    hintRes: Int,
+    connectedHintRes: Int,
+    onSignIn: (CookieService) -> Unit,
+    onSignOut: (CookieService) -> Unit,
+) {
+    Text(
+        stringResource(if (isConnected) connectedHintRes else hintRes),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    OutlinedButton(
+        onClick = { if (isConnected) onSignOut(service) else onSignIn(service) },
+    ) {
+        Text(stringResource(if (isConnected) R.string.sign_out else R.string.sign_in))
     }
 }
 

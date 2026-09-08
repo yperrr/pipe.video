@@ -77,8 +77,6 @@
     <string name="settings_support">ادعم التطبيق</string>
     <string name="settings_updating">جارٍ التحديث…</string>
     <string name="settings_update_hint">يحدّث أداة التنزيل حتى تعمل المواقع التي تعطلت مؤخرًا من جديد.</string>
-    <string name="instagram_connect">تسجيل الدخول</string>
-    <string name="instagram_disconnect">تسجيل الخروج</string>
     <string name="instagram_hint">سجّل الدخول لتنزيل المنشورات الخاصة أو المقيّدة.</string>
     <string name="instagram_connected_hint">تم تسجيل الدخول. يمكن الآن تنزيل المنشورات التي تتطلب حسابًا.</string>
     <string name="instagram_login_title">تسجيل الدخول إلى Instagram</string>
@@ -115,4 +113,11 @@
     <string name="error_yt_no_format">لم يُرجع يوتيوب أي بث قابل للتشغيل. حدّث yt-dlp أو غيّر عملاء التشغيل في الإعدادات.</string>
     <string name="error_yt_bot_check">حظر يوتيوب الطلب بفحص مكافحة الروبوتات. حدّث yt-dlp أو غيّر عملاء التشغيل في الإعدادات.</string>
     <string name="error_yt_age_restricted">هذا الفيديو مقيَّد بالعمر. لا يقدّمه يوتيوب إلا لحساب بالغ مسجَّل الدخول، لذا لا يمكن لأي إعداد تنزيل الوصول إليه.</string>
+    <string name="sign_in">تسجيل الدخول</string>
+    <string name="sign_out">تسجيل الخروج</string>
+    <string name="youtube_login_title">تسجيل الدخول إلى يوتيوب</string>
+    <string name="youtube_hint">سجّل الدخول لتنزيل الفيديوهات المقيّدة بالعمر وتجاوز فحوص مكافحة الروبوتات.</string>
+    <string name="youtube_connected_hint">تم تسجيل الدخول. الفيديوهات المقيّدة بالعمر قابلة للتنزيل.</string>
+    <string name="youtube_connected">تم تسجيل الدخول إلى يوتيوب</string>
+    <string name="youtube_not_logged_in">سجّل الدخول في الصفحة أولاً.</string>
 </resources>

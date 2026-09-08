@@ -87,8 +87,6 @@
     <string name="settings_support">Die App unterstützen</string>
     <string name="settings_updating">Wird aktualisiert…</string>
     <string name="settings_update_hint">Aktualisiert den Downloader, damit kürzlich defekte Seiten wieder funktionieren.</string>
-    <string name="instagram_connect">Anmelden</string>
-    <string name="instagram_disconnect">Abmelden</string>
     <string name="instagram_hint">Melde dich an, um private oder eingeschränkte Beiträge herunterzuladen.</string>
     <string name="instagram_connected_hint">Angemeldet. Beiträge, die ein Konto erfordern, können geladen werden.</string>
     <string name="instagram_login_title">Instagram-Anmeldung</string>
@@ -126,4 +124,11 @@
     <string name="error_yt_no_format">YouTube hat keinen abspielbaren Stream geliefert. Aktualisiere yt-dlp oder ändere die Wiedergabe-Clients in den Einstellungen.</string>
     <string name="error_yt_bot_check">YouTube hat die Anfrage mit einer Bot-Prüfung blockiert. Aktualisiere yt-dlp oder ändere die Wiedergabe-Clients in den Einstellungen.</string>
     <string name="error_yt_age_restricted">Dieses Video ist altersbeschränkt. YouTube liefert es nur an ein angemeldetes, verifiziertes Konto — keine Download-Einstellung kommt daran vorbei.</string>
+    <string name="sign_in">Anmelden</string>
+    <string name="sign_out">Abmelden</string>
+    <string name="youtube_login_title">YouTube-Anmeldung</string>
+    <string name="youtube_hint">Melde dich an, um altersbeschränkte Videos zu laden und Bot-Prüfungen zu umgehen.</string>
+    <string name="youtube_connected_hint">Angemeldet. Altersbeschränkte Videos sind ladbar.</string>
+    <string name="youtube_connected">Bei YouTube angemeldet</string>
+    <string name="youtube_not_logged_in">Melde dich zuerst auf der Seite an.</string>
 </resources>

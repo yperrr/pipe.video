@@ -77,8 +77,6 @@
     <string name="settings_support">Uygulamayı destekle</string>
     <string name="settings_updating">Güncelleniyor…</string>
     <string name="settings_update_hint">Yeni bozulan siteler tekrar çalışsın diye indiriciyi günceller.</string>
-    <string name="instagram_connect">Giriş yap</string>
-    <string name="instagram_disconnect">Çıkış yap</string>
     <string name="instagram_hint">Gizli veya kısıtlı gönderileri indirmek için giriş yap.</string>
     <string name="instagram_connected_hint">Giriş yapıldı. Hesap gerektiren gönderiler indirilebilir.</string>
     <string name="instagram_login_title">Instagram girişi</string>
@@ -115,4 +113,11 @@
     <string name="error_yt_no_format">YouTube oynatılabilir bir akış döndürmedi. yt-dlp\'yi güncelleyin veya ayarlardan oynatma istemcilerini değiştirin.</string>
     <string name="error_yt_bot_check">YouTube isteği bir bot doğrulamasıyla engelledi. yt-dlp\'yi güncelleyin veya ayarlardan oynatma istemcilerini değiştirin.</string>
     <string name="error_yt_age_restricted">Bu video yaş sınırlıdır. YouTube onu yalnızca oturum açmış yetişkin bir hesaba verir; hiçbir indirme ayarı buna erişemez.</string>
+    <string name="sign_in">Oturum aç</string>
+    <string name="sign_out">Oturumu kapat</string>
+    <string name="youtube_login_title">YouTube oturumu</string>
+    <string name="youtube_hint">Yaş sınırlı videoları indirmek ve bot doğrulamalarını aşmak için oturum açın.</string>
+    <string name="youtube_connected_hint">Oturum açıldı. Yaş sınırlı videolar indirilebilir.</string>
+    <string name="youtube_connected">YouTube oturumu açıldı</string>
+    <string name="youtube_not_logged_in">Önce sayfada oturum açın.</string>
 </resources>

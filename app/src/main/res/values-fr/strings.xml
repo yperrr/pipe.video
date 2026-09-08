@@ -92,8 +92,6 @@
     <string name="settings_support">Soutenir l\'application</string>
     <string name="settings_updating">Mise à jour en cours…</string>
     <string name="settings_instagram">Instagram</string>
-    <string name="instagram_connect">Se connecter</string>
-    <string name="instagram_disconnect">Se déconnecter</string>
     <string name="instagram_hint">Connecte-toi pour télécharger les posts privés ou limités.</string>
     <string name="instagram_connected_hint">Connecté. Les posts nécessitant une connexion sont téléchargeables.</string>
     <string name="instagram_login_title">Connexion Instagram</string>
@@ -131,4 +129,11 @@
     <string name="error_yt_no_format">YouTube n\'a renvoyé aucun flux lisible. Mettez yt-dlp à jour, ou changez les clients de lecture dans les réglages.</string>
     <string name="error_yt_bot_check">YouTube a bloqué la requête par une vérification anti-robot. Mettez yt-dlp à jour, ou changez les clients de lecture dans les réglages.</string>
     <string name="error_yt_age_restricted">Cette vidéo est réservée aux adultes. YouTube ne la fournit qu\'à un compte connecté et vérifié : aucun réglage de téléchargement ne peut y accéder.</string>
+    <string name="sign_in">Se connecter</string>
+    <string name="sign_out">Se déconnecter</string>
+    <string name="youtube_login_title">Connexion YouTube</string>
+    <string name="youtube_hint">Connecte-toi pour télécharger les vidéos réservées aux adultes et passer les vérifications anti-robot.</string>
+    <string name="youtube_connected_hint">Connecté. Les vidéos réservées aux adultes sont téléchargeables.</string>
+    <string name="youtube_connected">Connecté à YouTube</string>
+    <string name="youtube_not_logged_in">Connecte-toi d\'abord dans la page.</string>
 </resources>

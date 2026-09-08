@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pipe.video.app.data.CookieService
 import pipe.video.app.data.CookiesStore
 import pipe.video.app.data.Settings
 import pipe.video.app.data.SettingsRepository
@@ -40,14 +41,16 @@ class SettingsViewModel @Inject constructor(
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState = _updateState.asStateFlow()
 
-    private val _instagramConnected = MutableStateFlow(cookies.isConnected)
-    val instagramConnected = _instagramConnected.asStateFlow()
+    /** Which services currently hold a stored session. */
+    private val _connected = MutableStateFlow(cookies.connectedServices().toSet())
+    val connected = _connected.asStateFlow()
 
-    fun refreshInstagram() { _instagramConnected.value = cookies.isConnected }
+    /** Sign-in happens on another screen, so state is re-read when we come back. */
+    fun refreshConnections() { _connected.value = cookies.connectedServices().toSet() }
 
-    fun disconnectInstagram() {
-        cookies.clear()
-        _instagramConnected.value = false
+    fun disconnect(service: CookieService) {
+        cookies.clear(service)
+        refreshConnections()
     }
 
     fun setDefaultFormat(format: OutputFormat) {

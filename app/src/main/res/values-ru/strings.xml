@@ -87,8 +87,6 @@
     <string name="settings_support">Поддержать приложение</string>
     <string name="settings_updating">Обновление…</string>
     <string name="settings_update_hint">Обновляет загрузчик, чтобы недавно сломавшиеся сайты снова заработали.</string>
-    <string name="instagram_connect">Войти</string>
-    <string name="instagram_disconnect">Выйти</string>
     <string name="instagram_hint">Войдите, чтобы скачивать закрытые публикации.</string>
     <string name="instagram_connected_hint">Выполнен вход. Публикации, требующие аккаунт, доступны для скачивания.</string>
     <string name="instagram_login_title">Вход в Instagram</string>
@@ -126,4 +124,11 @@
     <string name="error_yt_no_format">YouTube не вернул воспроизводимый поток. Обновите yt-dlp или измените клиенты воспроизведения в настройках.</string>
     <string name="error_yt_bot_check">YouTube заблокировал запрос проверкой на робота. Обновите yt-dlp или измените клиенты воспроизведения в настройках.</string>
     <string name="error_yt_age_restricted">Это видео с возрастным ограничением. YouTube отдаёт его только вошедшему в аккаунт взрослому пользователю — никакая настройка загрузки не поможет.</string>
+    <string name="sign_in">Войти</string>
+    <string name="sign_out">Выйти</string>
+    <string name="youtube_login_title">Вход в YouTube</string>
+    <string name="youtube_hint">Войдите, чтобы скачивать видео с возрастным ограничением и проходить проверки на робота.</string>
+    <string name="youtube_connected_hint">Выполнен вход. Видео с возрастным ограничением доступны для скачивания.</string>
+    <string name="youtube_connected">Выполнен вход в YouTube</string>
+    <string name="youtube_not_logged_in">Сначала войдите на странице.</string>
 </resources>

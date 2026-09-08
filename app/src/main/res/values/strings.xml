@@ -108,8 +108,6 @@
     <string name="settings_support">Support the app</string>
     <string name="settings_updating">Updating…</string>
     <string name="settings_instagram" translatable="false">Instagram</string>
-    <string name="instagram_connect">Sign in</string>
-    <string name="instagram_disconnect">Sign out</string>
     <string name="instagram_hint">Sign in to download private or restricted posts.</string>
     <string name="instagram_connected_hint">Signed in. Posts that require an account can be downloaded.</string>
     <string name="instagram_login_title">Instagram sign-in</string>
@@ -147,4 +145,11 @@
     <string name="error_yt_no_format">YouTube returned no playable stream. Update yt-dlp, or change the player clients in Settings.</string>
     <string name="error_yt_bot_check">YouTube blocked the request with a bot check. Update yt-dlp, or change the player clients in Settings.</string>
     <string name="error_yt_age_restricted">This video is age-restricted. YouTube only serves it to a signed-in adult account, so no download setting can reach it.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_out">Sign out</string>
+    <string name="youtube_login_title">YouTube sign-in</string>
+    <string name="youtube_hint">Sign in to download age-restricted videos, and to get past bot checks.</string>
+    <string name="youtube_connected_hint">Signed in. Age-restricted videos are downloadable.</string>
+    <string name="youtube_connected">Signed in to YouTube</string>
+    <string name="youtube_not_logged_in">Sign in on the page first.</string>
 </resources>

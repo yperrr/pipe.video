@@ -77,8 +77,6 @@
     <string name="settings_support">アプリを支援する</string>
     <string name="settings_updating">更新中…</string>
     <string name="settings_update_hint">ダウンローダーを更新し、動かなくなったサイトを再び使えるようにします。</string>
-    <string name="instagram_connect">ログイン</string>
-    <string name="instagram_disconnect">ログアウト</string>
     <string name="instagram_hint">非公開または制限付きの投稿をダウンロードするにはログインしてください。</string>
     <string name="instagram_connected_hint">ログイン済みです。アカウントが必要な投稿もダウンロードできます。</string>
     <string name="instagram_login_title">Instagram にログイン</string>
@@ -115,4 +113,11 @@
     <string name="error_yt_no_format">YouTube が再生可能なストリームを返しませんでした。yt-dlp を更新するか、設定で再生クライアントを変更してください。</string>
     <string name="error_yt_bot_check">YouTube がボット確認でリクエストをブロックしました。yt-dlp を更新するか、設定で再生クライアントを変更してください。</string>
     <string name="error_yt_age_restricted">この動画は年齢制限付きです。YouTube はログイン済みの成人アカウントにしか配信しないため、どのダウンロード設定でも取得できません。</string>
+    <string name="sign_in">ログイン</string>
+    <string name="sign_out">ログアウト</string>
+    <string name="youtube_login_title">YouTube ログイン</string>
+    <string name="youtube_hint">年齢制限付き動画のダウンロードやボット確認の回避にはログインが必要です。</string>
+    <string name="youtube_connected_hint">ログイン済み。年齢制限付き動画をダウンロードできます。</string>
+    <string name="youtube_connected">YouTube にログインしました</string>
+    <string name="youtube_not_logged_in">先にページでログインしてください。</string>
 </resources>

@@ -77,8 +77,6 @@
     <string name="settings_support">ऐप का समर्थन करें</string>
     <string name="settings_updating">अपडेट हो रहा है…</string>
     <string name="settings_update_hint">डाउनलोडर अपडेट करता है ताकि हाल ही में बंद हुई साइटें फिर से काम करें।</string>
-    <string name="instagram_connect">साइन इन</string>
-    <string name="instagram_disconnect">साइन आउट</string>
     <string name="instagram_hint">निजी या प्रतिबंधित पोस्ट डाउनलोड करने के लिए साइन इन करें।</string>
     <string name="instagram_connected_hint">साइन इन है। खाते वाली पोस्ट अब डाउनलोड हो सकती हैं।</string>
     <string name="instagram_login_title">Instagram साइन-इन</string>
@@ -115,4 +113,11 @@
     <string name="error_yt_no_format">YouTube ने कोई चलाने योग्य स्ट्रीम नहीं लौटाई। yt-dlp अपडेट करें, या सेटिंग्स में प्लेबैक क्लाइंट बदलें।</string>
     <string name="error_yt_bot_check">YouTube ने बॉट जाँच से अनुरोध रोक दिया। yt-dlp अपडेट करें, या सेटिंग्स में प्लेबैक क्लाइंट बदलें।</string>
     <string name="error_yt_age_restricted">यह वीडियो आयु-प्रतिबंधित है। YouTube इसे केवल साइन-इन किए वयस्क खाते को देता है, इसलिए कोई भी डाउनलोड सेटिंग इस तक नहीं पहुँच सकती।</string>
+    <string name="sign_in">साइन इन करें</string>
+    <string name="sign_out">साइन आउट करें</string>
+    <string name="youtube_login_title">YouTube साइन-इन</string>
+    <string name="youtube_hint">आयु-प्रतिबंधित वीडियो डाउनलोड करने और बॉट जाँच पार करने के लिए साइन इन करें।</string>
+    <string name="youtube_connected_hint">साइन इन किया गया। आयु-प्रतिबंधित वीडियो डाउनलोड किए जा सकते हैं।</string>
+    <string name="youtube_connected">YouTube में साइन इन किया गया</string>
+    <string name="youtube_not_logged_in">पहले पेज पर साइन इन करें।</string>
 </resources>

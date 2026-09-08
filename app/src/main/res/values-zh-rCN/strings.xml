@@ -77,8 +77,6 @@
     <string name="settings_support">支持这个应用</string>
     <string name="settings_updating">正在更新…</string>
     <string name="settings_update_hint">更新下载器，让最近失效的网站重新可用。</string>
-    <string name="instagram_connect">登录</string>
-    <string name="instagram_disconnect">退出登录</string>
     <string name="instagram_hint">登录后即可下载私密或受限的帖子。</string>
     <string name="instagram_connected_hint">已登录。需要账号的帖子可以下载了。</string>
     <string name="instagram_login_title">登录 Instagram</string>
@@ -115,4 +113,11 @@
     <string name="error_yt_no_format">YouTube 未返回可播放的流。请更新 yt-dlp，或在设置中更改播放客户端。</string>
     <string name="error_yt_bot_check">YouTube 以机器人验证拦截了此请求。请更新 yt-dlp，或在设置中更改播放客户端。</string>
     <string name="error_yt_age_restricted">此视频有年龄限制。YouTube 仅向已登录的成人账号提供，因此任何下载设置都无法获取。</string>
+    <string name="sign_in">登录</string>
+    <string name="sign_out">退出登录</string>
+    <string name="youtube_login_title">YouTube 登录</string>
+    <string name="youtube_connected_hint">已登录。可以下载有年龄限制的视频。</string>
+    <string name="youtube_hint">登录后即可下载有年龄限制的视频，并通过机器人验证。</string>
+    <string name="youtube_connected">已登录 YouTube</string>
+    <string name="youtube_not_logged_in">请先在页面中登录。</string>
 </resources>

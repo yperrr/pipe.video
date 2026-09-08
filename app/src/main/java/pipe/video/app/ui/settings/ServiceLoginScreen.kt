@@ -1,6 +1,5 @@
 package pipe.video.app.ui.settings
 
-import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -28,40 +27,54 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import pipe.video.app.R
+import pipe.video.app.data.CookieService
 import pipe.video.app.data.CookiesStore
 import javax.inject.Inject
 
-/** Meta domains involved in the Instagram sign-in flow. */
-private val LOGIN_HOSTS = setOf(
-    "instagram.com", "www.instagram.com", "i.instagram.com",
-    "facebook.com", "www.facebook.com", "m.facebook.com",
-)
-
-private fun isLoginDomain(uri: Uri): Boolean {
-    if (!uri.scheme.equals("https", ignoreCase = true)) return false
-    val host = uri.host?.lowercase() ?: return false
-    return host in LOGIN_HOSTS || LOGIN_HOSTS.any { host.endsWith(".$it") }
-}
-
 @HiltViewModel
-class InstagramLoginViewModel @Inject constructor(
+class ServiceLoginViewModel @Inject constructor(
     private val cookies: CookiesStore,
 ) : ViewModel() {
-    /** Saves the WebView cookies; true only if a real session (sessionid) was found. */
-    fun save(cookieString: String?): Boolean = cookies.saveFromCookieString(cookieString)
+    /** Saves the WebView cookies; true only when a real session was found. */
+    fun save(service: CookieService, cookieString: String?): Boolean =
+        cookies.saveFromCookieString(service, cookieString)
 }
 
+/** Screen title for [service]. */
+private fun titleRes(service: CookieService): Int = when (service) {
+    CookieService.INSTAGRAM -> R.string.instagram_login_title
+    CookieService.YOUTUBE -> R.string.youtube_login_title
+}
+
+private fun successRes(service: CookieService): Int = when (service) {
+    CookieService.INSTAGRAM -> R.string.instagram_connected
+    CookieService.YOUTUBE -> R.string.youtube_connected
+}
+
+private fun failureRes(service: CookieService): Int = when (service) {
+    CookieService.INSTAGRAM -> R.string.instagram_not_logged_in
+    CookieService.YOUTUBE -> R.string.youtube_not_logged_in
+}
+
+/**
+ * In-app sign-in for one [service]: a WebView pinned to that service's own login
+ * domains, whose cookies are handed to [CookiesStore] when the user taps save.
+ *
+ * Nothing is typed into or read by the app — credentials go straight to the site,
+ * and only the resulting session cookies are kept, encrypted.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InstagramLoginScreen(
+fun ServiceLoginScreen(
+    service: CookieService,
     onDone: () -> Unit,
-    viewModel: InstagramLoginViewModel = hiltViewModel(),
+    viewModel: ServiceLoginViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.instagram_login_title)) },
+                title = { Text(stringResource(titleRes(service))) },
                 navigationIcon = {
                     IconButton(onClick = onDone) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -70,11 +83,11 @@ fun InstagramLoginScreen(
                 actions = {
                     TextButton(onClick = {
                         CookieManager.getInstance().flush()
-                        val cookieString = CookieManager.getInstance().getCookie("https://www.instagram.com")
-                        val ok = viewModel.save(cookieString)
+                        val cookieString = CookieManager.getInstance().getCookie(service.probeUrl)
+                        val ok = viewModel.save(service, cookieString)
                         Toast.makeText(
                             context,
-                            if (ok) R.string.instagram_connected else R.string.instagram_not_logged_in,
+                            if (ok) successRes(service) else failureRes(service),
                             Toast.LENGTH_SHORT,
                         ).show()
                         if (ok) onDone()
@@ -97,21 +110,22 @@ fun InstagramLoginScreen(
                     settings.domStorageEnabled = true
                     settings.loadWithOverviewMode = true
                     settings.useWideViewPort = true
-                    // Instagram serves a blank page to the default "wv" WebView UA.
+                    // Both sites serve a blank page, or refuse sign-in outright, to
+                    // the default "wv" WebView user agent.
                     settings.userAgentString =
                         "Mozilla/5.0 (Linux; Android 14; SM-F946B) AppleWebKit/537.36 " +
                         "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-                    // This view exists only to sign in to Instagram: keep it pinned
-                    // to Meta's HTTPS login domains so a redirect can't turn it into
-                    // a credential-phishing surface.
+                    // This view exists only to sign in: keep it on the service's own
+                    // HTTPS domains so a redirect cannot turn it into a
+                    // credential-phishing surface.
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(
                             view: WebView,
                             request: WebResourceRequest,
-                        ): Boolean = !isLoginDomain(request.url)
+                        ): Boolean = !service.allows(request.url)
                     }
                     webChromeClient = WebChromeClient()
-                    loadUrl("https://www.instagram.com/accounts/login/")
+                    loadUrl(service.loginUrl)
                 }
             },
         )

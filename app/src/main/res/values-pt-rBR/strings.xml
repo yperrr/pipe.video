@@ -87,8 +87,6 @@
     <string name="settings_support">Apoiar o aplicativo</string>
     <string name="settings_updating">Atualizando…</string>
     <string name="settings_update_hint">Atualiza o downloader para que sites que pararam de funcionar voltem a funcionar.</string>
-    <string name="instagram_connect">Entrar</string>
-    <string name="instagram_disconnect">Sair</string>
     <string name="instagram_hint">Entre para baixar publicações privadas ou restritas.</string>
     <string name="instagram_connected_hint">Conectado. Publicações que exigem conta podem ser baixadas.</string>
     <string name="instagram_login_title">Login do Instagram</string>
@@ -126,4 +124,11 @@
     <string name="error_yt_no_format">O YouTube não retornou nenhum fluxo reproduzível. Atualize o yt-dlp ou altere os clientes de reprodução nas configurações.</string>
     <string name="error_yt_bot_check">O YouTube bloqueou a solicitação com uma verificação antirrobô. Atualize o yt-dlp ou altere os clientes de reprodução nas configurações.</string>
     <string name="error_yt_age_restricted">Este vídeo tem restrição de idade. O YouTube só o entrega a uma conta adulta conectada, portanto nenhuma configuração de download consegue acessá-lo.</string>
+    <string name="sign_in">Entrar</string>
+    <string name="sign_out">Sair</string>
+    <string name="youtube_login_title">Entrar no YouTube</string>
+    <string name="youtube_hint">Entre para baixar vídeos com restrição de idade e passar pelas verificações antirrobô.</string>
+    <string name="youtube_connected_hint">Conectado. Vídeos com restrição de idade podem ser baixados.</string>
+    <string name="youtube_connected">Conectado ao YouTube</string>
+    <string name="youtube_not_logged_in">Entre na página primeiro.</string>
 </resources>

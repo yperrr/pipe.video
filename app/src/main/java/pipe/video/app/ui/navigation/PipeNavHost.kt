@@ -3,9 +3,11 @@ package pipe.video.app.ui.navigation
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import pipe.video.app.ui.AppEvent
 import pipe.video.app.ui.AppViewModel
 import pipe.video.app.ui.carousel.CarouselScreen
@@ -13,7 +15,8 @@ import pipe.video.app.ui.editor.EditorScreen
 import pipe.video.app.ui.foldable.DevicePosture
 import pipe.video.app.ui.home.HomeScreen
 import pipe.video.app.ui.result.ResultScreen
-import pipe.video.app.ui.settings.InstagramLoginScreen
+import pipe.video.app.data.CookieService
+import pipe.video.app.ui.settings.ServiceLoginScreen
 import pipe.video.app.ui.settings.SettingsScreen
 
 object Routes {
@@ -22,7 +25,10 @@ object Routes {
     const val RESULT = "result"
     const val CAROUSEL = "carousel"
     const val SETTINGS = "settings"
-    const val INSTAGRAM_LOGIN = "instagram_login"
+    /** Sign-in for one service; the argument is a [CookieService] name. */
+    const val LOGIN = "login/{service}"
+
+    fun login(service: CookieService) = "login/${service.name}"
 }
 
 @Composable
@@ -83,11 +89,19 @@ fun PipeNavHost(
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
-                onOpenInstagramLogin = { navController.navigate(Routes.INSTAGRAM_LOGIN) },
+                onOpenLogin = { service -> navController.navigate(Routes.login(service)) },
             )
         }
-        composable(Routes.INSTAGRAM_LOGIN) {
-            InstagramLoginScreen(onDone = { navController.popBackStack() })
+        composable(
+            Routes.LOGIN,
+            arguments = listOf(navArgument("service") { type = NavType.StringType }),
+        ) { entry ->
+            // An unknown or missing name would be a routing bug, not user input:
+            // fall back rather than crash on it.
+            val service = entry.arguments?.getString("service")
+                ?.let { name -> CookieService.entries.firstOrNull { it.name == name } }
+                ?: CookieService.INSTAGRAM
+            ServiceLoginScreen(service = service, onDone = { navController.popBackStack() })
         }
     }
 }

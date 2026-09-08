@@ -87,8 +87,6 @@
     <string name="settings_support">Apoyar la aplicación</string>
     <string name="settings_updating">Actualizando…</string>
     <string name="settings_update_hint">Actualiza el descargador para que los sitios que acaban de fallar vuelvan a funcionar.</string>
-    <string name="instagram_connect">Iniciar sesión</string>
-    <string name="instagram_disconnect">Cerrar sesión</string>
     <string name="instagram_hint">Inicia sesión para descargar publicaciones privadas o restringidas.</string>
     <string name="instagram_connected_hint">Sesión iniciada. Ya puedes descargar publicaciones que requieren cuenta.</string>
     <string name="instagram_login_title">Inicio de sesión en Instagram</string>
@@ -126,4 +124,11 @@
     <string name="error_yt_no_format">YouTube no devolvió ningún flujo reproducible. Actualiza yt-dlp o cambia los clientes de reproducción en los ajustes.</string>
     <string name="error_yt_bot_check">YouTube bloqueó la solicitud con una verificación antirrobots. Actualiza yt-dlp o cambia los clientes de reproducción en los ajustes.</string>
     <string name="error_yt_age_restricted">Este vídeo tiene restricción de edad. YouTube solo lo entrega a una cuenta adulta con sesión iniciada, así que ningún ajuste de descarga puede acceder a él.</string>
+    <string name="sign_in">Iniciar sesión</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="youtube_login_title">Inicio de sesión en YouTube</string>
+    <string name="youtube_hint">Inicia sesión para descargar vídeos con restricción de edad y superar las verificaciones antirrobots.</string>
+    <string name="youtube_connected_hint">Sesión iniciada. Los vídeos con restricción de edad se pueden descargar.</string>
+    <string name="youtube_connected">Sesión iniciada en YouTube</string>
+    <string name="youtube_not_logged_in">Inicia sesión en la página primero.</string>
 </resources>
