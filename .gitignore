@@ -24,12 +24,13 @@ build/
 # Local configuration (SDK path, etc.)
 local.properties
 
-# Android Studio / IntelliJ
+# IDEs
 *.iml
 .idea/
 captures/
 .externalNativeBuild/
 .cxx/
+.vscode/
 
 # Keystore files (do not commit signing keys)
 *.jks
