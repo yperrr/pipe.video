@@ -47,6 +47,9 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
 . "$PSScriptRoot\common.ps1"
 
+# The signing key sits in the working tree; make sure git still hides it.
+Assert-SigningIgnored
+
 $appId = 'pipe.video.app'
 $debugId = "$appId.debug"
 $testId = "$debugId.test"

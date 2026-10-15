@@ -30,7 +30,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$KeystorePath = (Join-Path $env:USERPROFILE '.android-keys\pipe.video-release.jks'),
+    [string]$KeystorePath = (Join-Path (Split-Path -Parent $PSScriptRoot) 'signing\pipe.video-release.jks'),
     [string]$Alias = 'pipe'
 )
 

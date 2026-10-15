@@ -31,6 +31,38 @@ function Invoke-Native {
     try { & $Exe @Arguments } finally { $ErrorActionPreference = $previous }
 }
 
+# Captured while this file is being dot-sourced: inside a function body
+# $PSScriptRoot would resolve against the *calling* script instead.
+$PipeScriptsDir = $PSScriptRoot
+
+function Get-RepoRoot  { Split-Path -Parent $PipeScriptsDir }
+function Get-SigningDir { Join-Path (Get-RepoRoot) 'signing' }
+
+<#
+    Refuses to run unless git really ignores the signing directory.
+
+    The key lives inside the working tree, so the only thing standing between it
+    and a public commit is one .gitignore line. Asking git directly - rather than
+    trusting that the line is still there and still matches - is the difference
+    between a rule and a hope. `git check-ignore` exits 1 when a path is NOT
+    ignored, which is exactly the case worth stopping for.
+#>
+function Assert-SigningIgnored {
+    $dir = Get-SigningDir
+    if (-not (Test-Path $dir)) { return }
+    foreach ($file in Get-ChildItem $dir -File -ErrorAction SilentlyContinue) {
+        Invoke-Native 'git' @('check-ignore', '-q', $file.FullName) | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Fail @"
+$($file.Name) in signing\ is NOT ignored by git - refusing to continue.
+
+The release key and its password live there. Add this to .gitignore before doing
+anything else, then try again:
+    /signing/
+"@
+        }
+    }
+}
 <#
     Major Java version of an installed runtime, or 0 if it is unusable.
     Read from the JDK's own `release` file: running `javac -version` would trip
@@ -104,7 +136,13 @@ Install Android Studio, or pass one explicitly with -JdkHome 'C:\path\to\jdk'.
     in the process list. Returns $true when a password was made available.
 #>
 function Unlock-SigningPassword {
-    $pwFile = Join-Path $env:USERPROFILE '.android-keys\pipe.video-release.pw'
+    # In the project (gitignored) since the key was moved there; the old
+    # per-user location still works so an existing setup does not break.
+    $pwFile = Join-Path (Get-SigningDir) 'pipe.video-release.pw'
+    if (-not (Test-Path $pwFile)) {
+        $legacy = Join-Path $env:USERPROFILE '.android-keys\pipe.video-release.pw'
+        if (Test-Path $legacy) { $pwFile = $legacy }
+    }
     if (-not (Test-Path $pwFile)) {
         Warn "no encrypted password at $pwFile"
         Warn "the build will fall back to the debug key; run scripts\set-signing-password.ps1"

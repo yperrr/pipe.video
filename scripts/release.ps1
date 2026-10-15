@@ -44,6 +44,9 @@ Set-Location $repoRoot
 
 . "$PSScriptRoot\common.ps1"
 
+# The signing key sits in the working tree; make sure git still hides it.
+Assert-SigningIgnored
+
 # --- Prerequisites -----------------------------------------------------------
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     Fail "GitHub CLI not found. Install it (winget install GitHub.cli) then run 'gh auth login'."
