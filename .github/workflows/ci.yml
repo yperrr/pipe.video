@@ -59,14 +59,16 @@ jobs:
 
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: unit-test-reports
           path: app/build/reports/tests/
           if-no-files-found: ignore
 
+      # Also when only the tests failed: the APK was built and is still useful.
       - name: Upload debug APK
-        uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
+        uses: actions/upload-artifact@v6
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
@@ -87,7 +89,7 @@ jobs:
       cancel-in-progress: false
 
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: app-debug
           path: apk
