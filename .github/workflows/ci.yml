@@ -27,6 +27,9 @@ jobs:
           # app/build.gradle.kts derives the build number from
           # `git rev-list --count HEAD`; a shallow clone would always give 1.
           fetch-depth: 0
+          # On PRs, build the PR head rather than GitHub's synthetic merge
+          # commit, so the APK's build number matches a local build of the branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: actions/setup-java@v5
         with:
