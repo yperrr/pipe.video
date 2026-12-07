@@ -1,6 +1,7 @@
 package pipe.video.app.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
+import android.os.Looper
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -94,7 +95,6 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import pipe.video.app.R
 import pipe.video.app.data.JobStage
 import pipe.video.app.domain.CropRect
@@ -231,20 +231,21 @@ fun EditorScreen(
         player.play()
     }
 
-    // Auto-pause once when playback reaches the end bound. It won't re-pause until
-    // the playhead goes back before the end, so pressing play again keeps playing.
-    LaunchedEffect(Unit) {
-        var pausedAtEnd = false
-        while (isActive) {
-            delay(100)
-            val end = appViewModel.trimRange.value.endMs
-            val pos = player.currentPosition
-            if (pos < end - 60) pausedAtEnd = false
-            if (player.isPlaying && pos >= end && !pausedAtEnd) {
-                player.pause()
-                pausedAtEnd = true
-            }
-        }
+    // Auto-pause when playback reaches the end bound. It won't re-pause until the
+    // playhead goes back before the end, so pressing play again keeps playing.
+    //
+    // A player message, not a poll: polling every 100 ms let the preview run up to
+    // a tenth of a second past the end, so the selection looked longer on screen
+    // than the clip that came out. The player delivers this on its own clock, and
+    // a message kept after delivery fires again whenever playback crosses the
+    // position anew - which is exactly the re-arm-after-seeking-back rule.
+    DisposableEffect(player, trimRange.endMs) {
+        val endMessage = player.createMessage { _, _ -> player.pause() }
+            .setLooper(Looper.getMainLooper())
+            .setPosition(trimRange.endMs)
+            .setDeleteAfterDelivery(false)
+            .send()
+        onDispose { endMessage.cancel() }
     }
 
     // Move the playhead to whichever bound the user just changed, for live feedback.

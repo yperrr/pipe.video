@@ -1,5 +1,7 @@
 package pipe.video.app.util
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.Locale
 
 /**
@@ -38,14 +40,24 @@ object TimeCode {
         if (trimmed.isEmpty()) return null
         val parts = trimmed.split(":")
         if (parts.size > 3) return null
+        // Exact decimal arithmetic. Going through a Double truncated about one
+        // hundredth in a hundred by a millisecond: "2.01" is 2.00999… in binary,
+        // so it came back as 2009 ms and the field then displayed 0:02.009.
         return try {
-            var totalMs = 0.0
+            var total = BigDecimal.ZERO
             for (part in parts) {
-                totalMs = totalMs * 60.0 + part.toDouble()
+                total = total.multiply(SIXTY).add(BigDecimal(part.trim().replace(',', '.')))
             }
-            (totalMs * 1000.0).toLong().coerceAtLeast(0)
+            total.movePointRight(3)
+                .setScale(0, RoundingMode.HALF_UP)
+                .toLong()
+                .coerceAtLeast(0)
         } catch (e: NumberFormatException) {
+            null
+        } catch (e: ArithmeticException) {
             null
         }
     }
+
+    private val SIXTY = BigDecimal(60)
 }

@@ -136,6 +136,41 @@ class CutExactnessAssemblyTest {
     }
 
     @Test
+    fun aSealedClipLastsExactlyTheSelection() {
+        // 10.237 s is not a whole number of frames at 23.976 fps: unsealed, the
+        // last frame keeps its full period and the file runs up to 41 ms long.
+        val want = 10_237L
+        val src = source(ClipAlignment.sectionEndMs(want))
+        val cut = runner.trimExact(src, want)
+        assertNotNull("trimExact produced nothing", cut)
+
+        val sealed = runner.sealDuration(cut!!, want)
+        assertNotNull("sealDuration produced nothing", sealed)
+
+        val d = Mp4Reader.read(sealed!!)
+        assertNotNull("could not read MP4 header", d)
+        assertTrue("container lasts ${d!!.containerMs}ms, wanted ${want}ms", abs(d.containerMs - want) <= 1)
+        assertTrue("video track lasts ${d.videoMs}ms, wanted ${want}ms", abs(d.videoMs!! - want) <= 1)
+    }
+
+    @Test
+    fun sealingDoesNotMoveTheFirstFrame() {
+        // The clamp rewrites packet timing; with B-frames in the stream it once
+        // shifted the picture by a frame. Same black-lead check as above.
+        val want = ClipAlignment.cutDurationMs(selection)
+        val src = FfmpegFixture.makeMarkedSource(
+            context, File(workDir, "marked_seal.mp4"),
+            leadMs = 400, totalMs = ClipAlignment.sectionEndMs(want),
+        )
+        val sealed = runner.sealDuration(runner.trimExact(src, want)!!, want)
+        assertNotNull("sealDuration produced nothing", sealed)
+
+        val luma = FfmpegFixture.firstFrameLuma(context, sealed!!)
+        assertNotNull("could not read the clip's first frame", luma)
+        assertTrue("sealed clip opens on luma $luma instead of the black lead", luma!! < 40)
+    }
+
+    @Test
     fun croppingPreservesTheCutLength() {
         // The crop pass runs after the cut and sets no -t of its own, so it must
         // hand back exactly what it was given.
