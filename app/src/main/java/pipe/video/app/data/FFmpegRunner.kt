@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import pipe.video.app.BuildConfig
+import pipe.video.app.domain.CutWindows
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -212,17 +213,19 @@ class FFmpegRunner @Inject constructor(
     }
 
     /**
-     * Frame-accurate trim: keeps the first [durationMs] of [input].
+     * Frame-accurate trim: keeps the first [durationUs] of [input].
      * Re-encodes (the clip is short, so this is cheap) — used when yt-dlp delivered
      * extra lead-in before the requested start, which would shift subtitles.
      */
-    fun trimExact(input: File, durationMs: Long): File? {
-        if (!isAvailable || durationMs <= 0) return null
+    fun trimExact(input: File, durationUs: Long, fromUs: Long = 0): File? {
+        if (!isAvailable || durationUs <= 0) return null
         val isAudio = input.extension.lowercase() == "mp3"
         val output = File(input.parentFile, input.nameWithoutExtension + "_t." + input.extension)
         val args = mutableListOf(
             "-hide_banner", "-y",
-            "-i", input.absolutePath, "-t", sec(durationMs),
+            // Input-side seek: with a re-encode it is exact, not keyframe-bound.
+            *(if (fromUs > 0) arrayOf("-ss", secUs(fromUs)) else emptyArray()),
+            "-i", input.absolutePath, "-t", secUs(durationUs),
         )
         if (isAudio) {
             args += listOf("-c:a", "libmp3lame", "-q:a", "2")
@@ -249,12 +252,12 @@ class FFmpegRunner @Inject constructor(
             return null
         }
         input.delete()
-        Log.i(TAG, "trimExact dur=${durationMs}ms -> ${output.name}")
+        Log.i(TAG, "trimExact dur=${durationUs}us -> ${output.name}")
         return output
     }
 
     /**
-     * Makes the video track end exactly at [durationMs], so the file lasts what
+     * Makes the video track end exactly at [durationUs], so the file lasts what
      * the selection says to the millisecond rather than to the next frame.
      *
      * A cut keeps every frame that *starts* before the end, and each keeps its
@@ -269,14 +272,14 @@ class FFmpegRunner @Inject constructor(
      * produce). Returns the sealed file (original deleted), or null on failure,
      * in which case [input] is left as it was.
      */
-    fun sealDuration(input: File, durationMs: Long): File? {
-        if (!isAvailable || durationMs <= 0) return null
+    fun sealDuration(input: File, durationUs: Long): File? {
+        if (!isAvailable || durationUs <= 0) return null
         val output = File(input.parentFile, input.nameWithoutExtension + "_s.mp4")
         val log = runCatching {
             run(
                 "-hide_banner", "-y", "-i", input.absolutePath,
                 "-map", "0", "-c", "copy",
-                "-bsf:v", sealExpression(durationMs),
+                "-bsf:v", sealExpression(durationUs),
                 "-movflags", "+faststart",
                 output.absolutePath,
             )
@@ -290,8 +293,52 @@ class FFmpegRunner @Inject constructor(
             return null
         }
         input.delete()
-        Log.i(TAG, "sealDuration dur=${durationMs}ms -> ${output.name}")
+        Log.i(TAG, "sealDuration dur=${durationUs}us -> ${output.name}")
         return output
+    }
+
+    /**
+     * Cuts [input] - a section downloaded with its source timestamps kept
+     * (`-copyts`) - to [w], which is in that same timeline. See
+     * [pipe.video.app.domain.ClipAlignment.cutWindows]. The first frame keeps its
+     * true distance from the start of the sound, so picture and sound stay in
+     * sync. Encodes like [trimExact] (no B-frames, ready for [sealDuration]).
+     */
+    fun cutWindows(input: File, w: CutWindows): File? {
+        if (!isAvailable || w.videoToUs <= w.videoFromUs || w.audioToUs <= w.audioFromUs) return null
+        val output = File(input.parentFile, input.nameWithoutExtension + "_w.mp4")
+        val start = secUs(w.audioFromUs)
+        val graph = "[0:v]trim=start=${secUs(w.videoFromUs)}:end=${secUs(w.videoToUs)}," +
+            "setpts='PTS-STARTPTS+max(0,STARTPTS-$start/TB)'[v];" +
+            "[0:a]atrim=start=$start:end=${secUs(w.audioToUs)},asetpts=PTS-STARTPTS[a]"
+        val log = runCatching {
+            run(
+                "-hide_banner", "-y", "-copyts", "-i", input.absolutePath,
+                "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-bf", "0",
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                "-movflags", "+faststart",
+                output.absolutePath,
+            )
+        }.getOrElse {
+            Log.e(TAG, "cutWindows failed", it)
+            return null
+        }
+        if (!output.exists() || output.length() == 0L) {
+            Log.e(TAG, "cutWindows produced no file. log tail: ${log.takeLast(300)}")
+            output.delete()
+            return null
+        }
+        input.delete()
+        Log.i(TAG, "cutWindows $w -> ${output.name}")
+        return output
+    }
+
+    /** Frame rate of [input]'s video stream (from ffmpeg -i), or null. */
+    fun frameRateOf(input: File): Float? {
+        if (!isAvailable) return null
+        val log = runCatching { run("-hide_banner", "-i", input.absolutePath) }.getOrElse { return null }
+        return FPS_REGEX.find(log)?.groupValues?.get(1)?.toFloatOrNull()
     }
 
     /** A caption PNG shown from [startMs] to [endMs] (relative to clip start). */
@@ -357,20 +404,26 @@ class FFmpegRunner @Inject constructor(
 
     private fun sec(ms: Long) = String.format(java.util.Locale.US, "%.3f", ms / 1000.0)
 
+    private fun secUs(us: Long) = String.format(java.util.Locale.US, "%.6f", us / 1_000_000.0)
+
     companion object {
         /**
-         * The `setts` filter that shortens whichever packet runs past [durationMs]
+         * The `setts` filter that shortens whichever packet runs past [durationUs]
          * so it stops exactly there (never below one tick), leaving the others.
          */
-        fun sealExpression(durationMs: Long): String {
-            val end = String.format(java.util.Locale.US, "%.3f", durationMs / 1000.0)
-            return "setts=duration='if(gt((PTS+DURATION)*TB,$end),max(1,$end/TB-PTS),DURATION)'"
+        fun sealExpression(durationUs: Long): String {
+            val end = String.format(java.util.Locale.US, "%.6f", durationUs / 1_000_000.0)
+            // A packet without a duration (some encoders leave the last one unset)
+            // is clamped too: only the last packet's duration reaches the file, the
+            // muxer derives the others from the next timestamp.
+            return "setts=duration='max(1,if(gt(DURATION,0),min(DURATION,$end/TB-PTS),$end/TB-PTS))'"
         }
 
         private const val TAG = "FFmpegRunner"
         private val CROP_REGEX = Regex("""crop=(\d+:\d+:\d+:\d+)""")
         private val TIME_REGEX = Regex("""time=(\d+):(\d+):(\d+(?:\.\d+)?)""")
         private val DURATION_REGEX = Regex("""Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)""")
+        private val FPS_REGEX = Regex("""Video:.*?,\s*(\d+(?:\.\d+)?) fps""")
         private val VIDEO_SIZE_REGEX = Regex("""Video:.*?\s(\d{2,5})x(\d{2,5})""")
         private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "bmp", "heic", "heif", "gif")
     }

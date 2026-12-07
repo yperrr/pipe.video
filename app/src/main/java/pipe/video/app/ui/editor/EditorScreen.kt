@@ -92,10 +92,14 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import android.util.Log
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import kotlinx.coroutines.delay
 import pipe.video.app.R
+import pipe.video.app.domain.ClipAlignment
 import pipe.video.app.data.JobStage
 import pipe.video.app.domain.CropRect
 import pipe.video.app.ui.AppViewModel
@@ -188,11 +192,21 @@ fun EditorScreen(
             // googlevideo answers with http -> https redirects, refused by default.
             setAllowCrossProtocolRedirects(true)
         }
+        // Preview in H.264, the codec the export downloads, so both show the same
+        // encode of each frame; and seek to the exact position, never to a
+        // neighbouring keyframe - the frame on screen is what the cut will hold.
+        val trackSelector = DefaultTrackSelector(context).apply {
+            setParameters(buildUponParameters().setPreferredVideoMimeType(MimeTypes.VIDEO_H264))
+        }
         ExoPlayer.Builder(context)
             .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+            .setTrackSelector(trackSelector)
             .build()
+            .apply { setSeekParameters(SeekParameters.EXACT) }
     }
     var playSelectionTrigger by remember { mutableIntStateOf(0) }
+    // Shared by the end-of-selection stop and the seek listener below.
+    val endHold = remember(player) { EndHold() }
     val previewUnavailable = stringResource(R.string.error_preview_unavailable)
     var previewError by remember(previewSource) {
         mutableStateOf(if (previewSource == null) previewUnavailable else null)
@@ -202,6 +216,35 @@ fun EditorScreen(
     // the player so a rebuilt one gets its media item too.
     DisposableEffect(player) {
         val listener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                // The export ends on the frame the preview shows, so it needs the
+                // preview's frame rate (it can change as quality adapts).
+                (player as? ExoPlayer)?.videoFormat?.frameRate
+                    ?.takeIf { it > 0f }
+                    ?.let { appViewModel.setPreviewFrameRate(it) }
+            }
+
+            override fun onRenderedFirstFrame() {
+                // First frame after a seek to a bound: that is the frame the user
+                // sees there, and the export cuts on it (see AppViewModel.boundFrame).
+                val bound = endHold.pendingBound ?: return
+                endHold.pendingBound = null
+                appViewModel.setBoundFrame(bound.isStart, bound.ms, endHold.shownFrameUs.get())
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) {
+                // Any seek of the user's own re-arms the end stop.
+                if (reason == Player.DISCONTINUITY_REASON_SEEK &&
+                    newPosition.positionMs != endHold.parkedAtMs
+                ) {
+                    endHold.passNext = false
+                }
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 // The user-facing string says "the source refused the request" for
                 // anything HTTP; the status code is what actually distinguishes an
@@ -211,10 +254,15 @@ fun EditorScreen(
             }
         }
         player.addListener(listener)
+        // Playback thread: remember the timestamp of every frame put on screen.
+        player.setVideoFrameMetadataListener { presentationTimeUs, _, _, _ ->
+            endHold.shownFrameUs.set(presentationTimeUs)
+        }
         previewSource?.let {
             player.setMediaItem(MediaItem.fromUri(it))
             player.prepare()
             // Start the playhead at the initial start bound (e.g. a ?t= timecode).
+            endHold.pendingBound = Bound(isStart = true, ms = appViewModel.trimRange.value.startMs)
             player.seekTo(appViewModel.trimRange.value.startMs)
         }
         onDispose {
@@ -227,6 +275,7 @@ fun EditorScreen(
     // handled by the monitor below (so re-pressing play can continue past it).
     LaunchedEffect(playSelectionTrigger) {
         if (playSelectionTrigger == 0) return@LaunchedEffect
+        endHold.pendingBound = Bound(isStart = true, ms = trimRange.startMs)
         player.seekTo(trimRange.startMs)
         player.play()
     }
@@ -239,10 +288,29 @@ fun EditorScreen(
     // than the clip that came out. The player delivers this on its own clock, and
     // a message kept after delivery fires again whenever playback crosses the
     // position anew - which is exactly the re-arm-after-seeking-back rule.
+    //
+    // Stopping is not the end of it: a paused player shows whichever frame was
+    // on screen, possibly the one after the clip's last. So it is then parked on
+    // the clip's last frame exactly (see ClipAlignment.lastFrameSeekMs) - the
+    // still the user sees is the last image of the file. Parking moves the
+    // playhead back before the end, so the next crossing (pressing play again)
+    // is let through once.
     DisposableEffect(player, trimRange.endMs) {
-        val endMessage = player.createMessage { _, _ -> player.pause() }
+        val endMs = trimRange.endMs
+        val endMessage = player.createMessage { _, _ ->
+            if (endHold.passNext) {
+                endHold.passNext = false
+                return@createMessage
+            }
+            player.pause()
+            val park = ClipAlignment.lastFrameSeekMs(endMs, appViewModel.previewFrameRate)
+            endHold.parkedAtMs = park
+            endHold.passNext = true
+            endHold.pendingBound = Bound(isStart = false, ms = endMs)
+            player.seekTo(park)
+        }
             .setLooper(Looper.getMainLooper())
-            .setPosition(trimRange.endMs)
+            .setPosition(endMs)
             .setDeleteAfterDelivery(false)
             .send()
         onDispose { endMessage.cancel() }
@@ -252,8 +320,17 @@ fun EditorScreen(
     var lastRange by remember { mutableStateOf(trimRange) }
     LaunchedEffect(trimRange) {
         when {
-            trimRange.startMs != lastRange.startMs -> player.seekTo(trimRange.startMs)
-            trimRange.endMs != lastRange.endMs -> player.seekTo(trimRange.endMs)
+            trimRange.startMs != lastRange.startMs -> {
+                endHold.pendingBound = Bound(isStart = true, ms = trimRange.startMs)
+                player.seekTo(trimRange.startMs)
+            }
+            // Show the clip's last frame, not the one after it.
+            trimRange.endMs != lastRange.endMs -> {
+                endHold.pendingBound = Bound(isStart = false, ms = trimRange.endMs)
+                player.seekTo(
+                    ClipAlignment.lastFrameSeekMs(trimRange.endMs, appViewModel.previewFrameRate),
+                )
+            }
         }
         lastRange = trimRange
     }
@@ -270,6 +347,7 @@ fun EditorScreen(
     }
     val seekBy: (Long) -> Unit = { delta ->
         val duration = info?.durationMs ?: Long.MAX_VALUE
+        endHold.pendingBound = null
         player.seekTo((player.currentPosition + delta).coerceIn(0L, duration))
         seekForward = delta > 0
         seekTick++
@@ -751,4 +829,22 @@ private fun CreateButton(loading: Boolean, onClick: () -> Unit) {
         }
         Text(stringResource(R.string.create_clip))
     }
+}
+
+/** A seek to a selection bound whose first rendered frame is to be recorded. */
+private data class Bound(val isStart: Boolean, val ms: Long)
+
+/** State of the end-of-selection stop, see the player message in EditorScreen. */
+private class EndHold {
+    /** Timestamp of the frame last put on screen (written on the playback thread). */
+    val shownFrameUs = java.util.concurrent.atomic.AtomicLong(-1)
+
+    /** The bound whose seek is in flight, recorded once its first frame shows. */
+    var pendingBound: Bound? = null
+
+    /** Let the next crossing of the end through: the user pressed play after a stop. */
+    var passNext = false
+
+    /** Where the last stop parked the player, to tell that seek from the user's. */
+    var parkedAtMs = -1L
 }

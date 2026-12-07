@@ -26,6 +26,7 @@ import pipe.video.app.domain.SubtitleCue
 import pipe.video.app.domain.TrimRange
 import pipe.video.app.util.TimeCode
 import java.io.File
+import kotlin.math.abs
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -215,11 +216,19 @@ class YtDlpRepository @Inject constructor(
         isMusic: Boolean,
         cropFilter: String?,
         gifCaptions: List<FFmpegRunner.TimedCaption>,
+        /** The editor preview's frame rate, to end on the frame it showed (0 = unknown). */
+        previewFrameRate: Float = 0f,
+        /** Timestamps of the frames the preview showed at the bounds (0 = unknown). */
+        startFrameUs: Long = 0,
+        endFrameUs: Long = 0,
     ): Flow<DownloadState> = callbackFlow {
         ensureInitialized()
         val baseName = clipStorage.newBaseName()
         val outputTemplate = "${clipStorage.clipsDir.absolutePath}/$baseName.%(ext)s"
         val processId = UUID.randomUUID().toString()
+        // Video exports cut on the frames the editor showed, picked by their place
+        // in the source timeline: the section keeps its source timestamps for that.
+        val keepSourceTime = format.isVideo
 
         val request = YoutubeDLRequest(sourceUrl).apply {
             addOption("--no-playlist")
@@ -237,6 +246,9 @@ class YtDlpRepository @Inject constructor(
             )
             addOption("--force-keyframes-at-cuts")
             applyFormatOptions(format, embedTags = isMusic)
+            // Copied packets keep the source's own timestamps, keyframe lead-in
+            // included, so cutWindows can pick frames by their true time.
+            if (keepSourceTime) addOption("--downloader-args", "ffmpeg_o:-copyts")
         }
         request.applyYoutubeArgs(sourceUrl)
         val cookieFile = request.applyCookies()
@@ -283,7 +295,19 @@ class YtDlpRepository @Inject constructor(
                 // the requested duration and leaves the audio and video tracks
                 // different lengths - the clip then no longer matches the window the
                 // preview showed. Re-encoding is the only way `-t` lands exactly.
-                val exact = ffmpeg.trimExact(produced, clipMs) ?: produced
+                val windows = ClipAlignment.cutWindows(
+                    range, startFrameUs, endFrameUs,
+                    fileFrameRate = if (keepSourceTime) ffmpeg.frameRateOf(produced) ?: 0f else 0f,
+                    previewFrameRate = previewFrameRate,
+                )
+                Log.i(TAG, "cut: $windows")
+                val exact = (
+                    if (keepSourceTime) {
+                        ffmpeg.cutWindows(produced, windows)
+                    } else {
+                        ffmpeg.trimExact(produced, range.durationMs * 1000)
+                    }
+                    ) ?: produced
                 // Post-processing: mix onto a picked visual, or auto-crop borders.
                 // Our ffmpeg passes report real progress (parsed from `time=`).
                 val cropped: File? = when {
@@ -323,7 +347,7 @@ class YtDlpRepository @Inject constructor(
                 // that frame's full period. GIF timing is set by its own fps.
                 val sealed: File? = when {
                     cropped == null -> null
-                    format.isVideo && !format.isGif -> ffmpeg.sealDuration(cropped, clipMs) ?: cropped
+                    format.isVideo && !format.isGif -> ffmpeg.sealDuration(cropped, windows.audioToUs - windows.audioFromUs) ?: cropped
                     else -> cropped
                 }
                 // GIF: convert the (possibly cropped) clip, with optional meme caption.

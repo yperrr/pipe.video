@@ -76,6 +76,9 @@ class ProcessingService : Service() {
                 ytDlp.process(
                     sourceUrl, TrimRange(startMs, endMs), format,
                     autoCrop, mixInput, isMusic, cropFilter, gifCaptions,
+                    intent?.getFloatExtra(EXTRA_FPS, 0f) ?: 0f,
+                    intent?.getLongExtra(EXTRA_START_FRAME, 0L) ?: 0L,
+                    intent?.getLongExtra(EXTRA_END_FRAME, 0L) ?: 0L,
                 )
             }
             flow.collect { state ->
@@ -143,6 +146,9 @@ class ProcessingService : Service() {
         private const val EXTRA_POST = "post"
         private const val EXTRA_CROP_FILTER = "crop_filter"
         private const val EXTRA_GIF_CAPTIONS = "gif_captions"
+        private const val EXTRA_FPS = "preview_fps"
+        private const val EXTRA_START_FRAME = "start_frame_us"
+        private const val EXTRA_END_FRAME = "end_frame_us"
 
         /** Intent to download a whole TikTok/Instagram post (photos/videos). */
         fun postIntent(context: Context, url: String): Intent =
@@ -162,6 +168,10 @@ class ProcessingService : Service() {
             cropFilter: String?,
             /** Each entry encoded as `startMs|endMs|path`. */
             gifCaptions: ArrayList<String>,
+            previewFrameRate: Float,
+            /** Timestamps of the frames the preview showed at the bounds, 0 if unknown. */
+            startFrameUs: Long,
+            endFrameUs: Long,
         ): Intent = Intent(context, ProcessingService::class.java).apply {
             putExtra(EXTRA_URL, url)
             putExtra(EXTRA_START, range.startMs)
@@ -172,6 +182,9 @@ class ProcessingService : Service() {
             putExtra(EXTRA_MUSIC, isMusic)
             putExtra(EXTRA_CROP_FILTER, cropFilter)
             putStringArrayListExtra(EXTRA_GIF_CAPTIONS, gifCaptions)
+            putExtra(EXTRA_FPS, previewFrameRate)
+            putExtra(EXTRA_START_FRAME, startFrameUs)
+            putExtra(EXTRA_END_FRAME, endFrameUs)
         }
     }
 }

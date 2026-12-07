@@ -13,8 +13,8 @@ class SealExpressionTest {
     @Test
     fun `clamps at the selection end in seconds with three decimals`() {
         assertEquals(
-            "setts=duration='if(gt((PTS+DURATION)*TB,10.237),max(1,10.237/TB-PTS),DURATION)'",
-            FFmpegRunner.sealExpression(10_237),
+            "setts=duration='max(1,if(gt(DURATION,0),min(DURATION,10.237000/TB-PTS),10.237000/TB-PTS))'",
+            FFmpegRunner.sealExpression(10_237_000),
         )
     }
 
@@ -23,7 +23,7 @@ class SealExpressionTest {
         val previous = java.util.Locale.getDefault()
         try {
             java.util.Locale.setDefault(java.util.Locale.FRANCE)
-            assertEquals(true, FFmpegRunner.sealExpression(1_500).contains(",1.500)"))
+            assertEquals(true, FFmpegRunner.sealExpression(1_500_000).contains(",1.500000/TB-PTS)"))
         } finally {
             java.util.Locale.setDefault(previous)
         }
