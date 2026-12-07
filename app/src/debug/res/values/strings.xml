@@ -4,5 +4,5 @@
         ".debug"), so without its own name the launcher shows two identical
         "pipe.video" icons and the clone is indistinguishable from the real app.
     -->
-    <string name="app_name">pipe.video debug</string>
+    <string name="app_name" translatable="false">pipe.video debug</string>
 </resources>

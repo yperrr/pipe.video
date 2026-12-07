@@ -62,12 +62,25 @@ $devices = @(Invoke-Native $adb @('devices') | Select-Object -Skip 1 |
 if (-not $devices) {
     Fail "No device. Plug the phone in, unlock it, and allow USB debugging."
 }
-if ($devices.Count -gt 1 -and -not $Serial) {
-    Fail "Several devices connected; pick one with -Serial:`n$($devices -join "`n")"
+if ($Serial) {
+    # Checked here, not left to the first `adb -s`: a mistyped serial would
+    # otherwise only surface after a full release build.
+    $serialLine = $devices | Where-Object { ($_ -split '\s+')[0] -eq $Serial }
+    if (-not $serialLine) {
+        Fail "Device '$Serial' is not connected. Connected:`n$($devices -join "`n")"
+    }
+    Ok "Device $Serial"
+} else {
+    if ($devices.Count -gt 1) {
+        Fail "Several devices connected; pick one with -Serial:`n$($devices -join "`n")"
+    }
+    Ok "Device $(($devices[0] -split '\s+')[0])"
 }
-Ok "Device $(($devices[0] -split '\s+')[0])"
 
 function Adb { Invoke-Native $adb ($adbArgs + $args) }
+
+# Same, with stderr folded in: adb reports install failures there.
+function AdbAll { Invoke-Native $adb ($adbArgs + $args) -CaptureStderr }
 
 <#
     Removes a package if present. Used for the .debug clone that -Tests installs.
@@ -81,34 +94,41 @@ function Remove-Package([string]$id) {
 }
 
 <#
-    Drops copies of the app sitting in secondary user profiles.
+    Drops copies of the app sitting in app-clone profiles (Samsung's DUAL_APP,
+    Android's Clone profile).
 
-    Uninstalling per user leaves the primary install and its data untouched; it
-    only removes the duplicate icon. Enumerated rather than hardcoded to user 95,
-    because the profile id is a Samsung implementation detail.
+    Only those: `pm uninstall --user N` erases that user's app data, so a copy in
+    a work profile, Secure Folder or another person's account is someone's real
+    install and is left alone, with a note. Profiles are matched by name rather
+    than hardcoded to user 95, because the id is a Samsung implementation detail.
 #>
 function Remove-ProfileClones([string]$id) {
-    $userIds = (Adb shell pm list users) -join "`n" |
-        Select-String -Pattern 'UserInfo\{(\d+):' -AllMatches |
-        ForEach-Object { $_.Matches } | ForEach-Object { [int]$_.Groups[1].Value } |
-        Where-Object { $_ -ne 0 }
+    $profiles = (Adb shell pm list users) -join "`n" |
+        Select-String -Pattern 'UserInfo\{(\d+):([^:}]*)' -AllMatches |
+        ForEach-Object { $_.Matches } |
+        ForEach-Object { [pscustomobject]@{ Id = [int]$_.Groups[1].Value; Name = $_.Groups[2].Value } } |
+        Where-Object { $_.Id -ne 0 }
 
-    foreach ($userId in $userIds) {
-        $present = Adb shell pm list packages --user $userId $id
-        if ($present -match [regex]::Escape("package:$id")) {
-            Adb shell pm uninstall --user $userId $id | Out-Null
-            Ok "Removed the copy in user profile $userId"
+    foreach ($userProfile in $profiles) {
+        $present = Adb shell pm list packages --user $userProfile.Id $id
+        if ($present -notmatch [regex]::Escape("package:$id")) { continue }
+        if ($userProfile.Name -match '^(DUAL_APP|Clone)') {
+            Adb shell pm uninstall --user $userProfile.Id $id | Out-Null
+            Ok "Removed the clone in profile $($userProfile.Id) ($($userProfile.Name))"
+        } else {
+            Warn "Left the copy in profile $($userProfile.Id) ($($userProfile.Name)) alone; it has its own data"
         }
     }
 }
 
 # --- Build -------------------------------------------------------------------
 $apk = Join-Path $repoRoot 'app/build/outputs/apk/release/app-release.apk'
+# -Tests runs Gradle even with -SkipBuild, so it needs the JDK too.
+if (-not $SkipBuild -or $Tests) { Use-Jdk $JdkHome }
 if ($SkipBuild) {
     if (-not (Test-Path $apk)) { Fail "-SkipBuild set but no APK at $apk" }
     Ok "Reusing existing APK"
 } else {
-    Use-Jdk $JdkHome
     Unlock-SigningPassword | Out-Null
     Info "Building release APK"
     Invoke-Native (Join-Path $repoRoot 'gradlew.bat') @('assembleRelease')
@@ -127,7 +147,7 @@ Info "Installing on the device"
 # Samsung phone carries a hidden DUAL_APP profile (user 95). Installing there put
 # a second, identically named icon in the launcher - the "clone" - which nobody
 # asked for and which no amount of uninstalling the .debug variant would remove.
-$out = Adb install -r --user 0 $apk
+$out = AdbAll install -r --user 0 $apk
 if ($LASTEXITCODE -ne 0) {
     if ($out -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match') {
         Fail @"
@@ -163,16 +183,25 @@ if ($Tests) {
             ':app:assembleDebug', ':app:assembleDebugAndroidTest')
         if ($LASTEXITCODE -ne 0) { Fail "Could not build the test APKs." }
 
-        Adb install -r -t --user 0 (Join-Path $repoRoot 'app/build/outputs/apk/debug/app-debug.apk') | Out-Null
-        Adb install -r -t --user 0 (Join-Path $repoRoot 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk') | Out-Null
+        foreach ($testApk in @(
+            'app/build/outputs/apk/debug/app-debug.apk',
+            'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'
+        )) {
+            $installOut = AdbAll install -r -t --user 0 (Join-Path $repoRoot $testApk)
+            if ($LASTEXITCODE -ne 0) { Fail "Could not install $testApk`:`n$($installOut -join "`n")" }
+        }
 
         # Not `gradlew connectedAndroidTest`: its test platform downloads extra
         # artifacts, which a TLS-intercepting proxy blocks.
         $result = Adb shell am instrument -w -e class pipe.video.app.ta.CutExactnessAssemblyTest `
             "$testId/androidx.test.runner.AndroidJUnitRunner"
         $result | Select-String -Pattern '^(OK|Tests run|FAILURES|Time:)' | ForEach-Object { Ok $_.ToString().Trim() }
-        if ($result -match 'FAILURES!!!') {
-            $result | Select-String -Pattern 'AssertionError|^\d+\)' | ForEach-Object { Warn $_.ToString().Trim() }
+        # Pass only on an explicit "OK (n tests)": a crash, INSTRUMENTATION_FAILED
+        # or a missing runner prints neither OK nor FAILURES!!!.
+        if (-not ($result | Select-String -Pattern '^OK \(' -Quiet)) {
+            $result | Select-String -Pattern 'AssertionError|^\d+\)|INSTRUMENTATION_FAILED|INSTRUMENTATION_RESULT: shortMsg|Process crashed|Unable to find instrumentation' |
+                ForEach-Object { Warn $_.ToString().Trim() }
+            Fail "Assembly tests did not pass."
         }
     } finally {
         # finally: a failing test must not leave the clone on the phone either.
