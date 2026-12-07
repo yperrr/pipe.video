@@ -77,24 +77,29 @@ $tag = "v$Version"
 
 if (git tag --list $tag) { Fail "Tag $tag already exists locally." }
 
-# --- Signing password --------------------------------------------------------
-Unlock-SigningPassword | Out-Null
-
-# --- Build -------------------------------------------------------------------
+# --- Signing password + build -----------------------------------------------
 $builtApk = Join-Path $repoRoot 'app/build/outputs/apk/release/app-release.apk'
 if ($SkipBuild) {
     if (-not (Test-Path $builtApk)) { Fail "-SkipBuild set but no APK at $builtApk" }
     Ok "Reusing existing APK"
 } else {
-    Info "Building release APK (gradlew assembleRelease)"
-    Invoke-Native (Join-Path $repoRoot 'gradlew.bat') @('assembleRelease')
-    if ($LASTEXITCODE -ne 0) { Fail "Gradle build failed." }
+    # try/finally: Fail exits, and a script run from a console shares its
+    # process, so without this a failed build would leave the plaintext password
+    # in the caller's environment.
+    try {
+        Unlock-SigningPassword | Out-Null
+        Info "Building release APK (gradlew assembleRelease)"
+        Invoke-Native (Join-Path $repoRoot 'gradlew.bat') @('assembleRelease')
+        if ($LASTEXITCODE -ne 0) { Fail "Gradle build failed." }
+    } finally {
+        Clear-SigningPassword
+    }
     if (-not (Test-Path $builtApk)) { Fail "APK not found at $builtApk" }
     $sizeMb = [math]::Round((Get-Item $builtApk).Length / 1MB, 1)
     Ok "APK built ($sizeMb MB)"
 }
-
-# Gradle is done with it; do not leave it in the environment.
+# Also on -SkipBuild: a password already in the caller's environment must not be
+# inherited by the git and gh processes below.
 Clear-SigningPassword
 
 # --- Signature check ---------------------------------------------------------

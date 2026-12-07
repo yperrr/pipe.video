@@ -23,12 +23,26 @@ function Fail($msg) { Write-Host "  !! $msg" -ForegroundColor Red; exit 1 }
     and gh all write warnings there routinely, so a warning would otherwise abort a
     build that succeeded. The exit code is what actually decides success, and it is
     left in $LASTEXITCODE for the caller.
+
+    -CaptureStderr folds stderr into the returned lines, as plain strings. Use it
+    when the caller has to inspect an error message: adb, for one, reports
+    INSTALL_FAILED_* on stderr, not stdout.
 #>
 function Invoke-Native {
-    param([Parameter(Mandatory)][string]$Exe, [string[]]$Arguments = @())
+    param(
+        [Parameter(Mandatory)][string]$Exe,
+        [string[]]$Arguments = @(),
+        [switch]$CaptureStderr
+    )
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    try { & $Exe @Arguments } finally { $ErrorActionPreference = $previous }
+    try {
+        if ($CaptureStderr) {
+            & $Exe @Arguments 2>&1 | ForEach-Object { "$_" }
+        } else {
+            & $Exe @Arguments
+        }
+    } finally { $ErrorActionPreference = $previous }
 }
 
 <#
@@ -122,8 +136,14 @@ was copied from another machine or another user. Re-run:
     .\scripts\set-signing-password.ps1
 "@
     }
-    $env:PIPE_KEYSTORE_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringUni(
-        [Runtime.InteropServices.Marshal]::SecureStringToGlobalAllocUnicode($secure))
+    # The unmanaged copy is zeroed and freed straight away rather than left in
+    # the process heap, where a memory or crash dump would expose it.
+    $ptr = [Runtime.InteropServices.Marshal]::SecureStringToGlobalAllocUnicode($secure)
+    try {
+        $env:PIPE_KEYSTORE_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringUni($ptr)
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeGlobalAllocUnicode($ptr)
+    }
     Ok "Signing password unlocked for this build"
     return $true
 }
@@ -132,6 +152,7 @@ function Clear-SigningPassword { $env:PIPE_KEYSTORE_PASSWORD = $null }
 
 function Get-AndroidSdk {
     if ($env:ANDROID_HOME) { return $env:ANDROID_HOME }
+    if ($env:ANDROID_SDK_ROOT) { return $env:ANDROID_SDK_ROOT }
     return "$env:LOCALAPPDATA\Android\Sdk"
 }
 
@@ -155,12 +176,17 @@ function Get-ApkSigner {
     That key is identical on every machine, so anyone could forge an update; and
     a signature cannot be changed afterwards, so one debug-signed release strands
     every install on it forever.
+
+    Fails, rather than warns, when apksigner is missing: an unverified APK is
+    exactly how a debug-signed build would slip through.
 #>
 function Assert-ReleaseSigned([string]$Apk) {
     $apksigner = Get-ApkSigner
     if (-not $apksigner) {
-        Warn "apksigner not found; signature NOT verified"
-        return
+        Fail @"
+apksigner not found under $(Get-AndroidSdk)\build-tools, so the APK signature
+cannot be verified. Install the SDK Build-Tools (Android Studio > SDK Manager).
+"@
     }
     $certs = Invoke-Native $apksigner @('verify', '--print-certs', $Apk)
     if ($LASTEXITCODE -ne 0) { Fail "APK is not signed at all." }
