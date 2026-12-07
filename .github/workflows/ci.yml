@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded PR runs are dropped; on main every run finishes, so a nightly
+  # publish is never cut off halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Debug APK + unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # app/build.gradle.kts derives the build number from
+          # `git rev-list --count HEAD`; a shallow clone would always give 1.
+          fetch-depth: 0
+          # On PRs, build the PR head rather than GitHub's synthetic merge
+          # commit, so the APK's build number matches a local build of the branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Nightlies must all be signed with the same debug key, or each one would
+      # refuse to install over the previous. The runner's own debug key is
+      # regenerated on every run, so a fixed one is restored from a secret.
+      - name: Restore shared debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            mkdir -p ~/.android
+            echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          else
+            echo "::warning::DEBUG_KEYSTORE_BASE64 is not set; this debug APK will not install over a previous nightly."
+          fi
+
+      # The ubuntu-latest image ships the Android SDK (ANDROID_HOME is set);
+      # AGP downloads any missing platform/build-tools on first use.
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Run JVM unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+
+      # Also when only the tests failed: the APK was built and is still useful.
+      - name: Upload debug APK
+        if: ${{ !cancelled() && hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+  # Every push to main republishes the debug APK as the "nightly" pre-release.
+  # Stable releases stay with scripts/release.ps1 (signed with the release key);
+  # a pre-release is never marked Latest, so it does not shadow them.
+  nightly:
+    name: Publish nightly
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: nightly
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: app-debug
+          path: apk
+
+      - name: Replace the nightly release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk=$(ls apk/*.apk | head -n 1)
+          cp "$apk" pipe.video-nightly.apk
+          short=${GITHUB_SHA::7}
+          cat > notes.md <<NOTES
+          Debug build of main at ${short}, rebuilt on every push. Installs next to the
+          stable app (package pipe.video.app.debug) and may be unstable.
+
+          Commit: https://github.com/${GH_REPO}/commit/${GITHUB_SHA}
+          NOTES
+          # Deleting first moves the tag to this commit; --cleanup-tag drops the old one.
+          gh release delete nightly --yes --cleanup-tag || true
+          gh release create nightly pipe.video-nightly.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease --latest=false \
+            --title "Nightly ($short)" \
+            --notes-file notes.md
