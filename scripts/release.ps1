@@ -98,6 +98,9 @@ if ($SkipBuild) {
     $sizeMb = [math]::Round((Get-Item $builtApk).Length / 1MB, 1)
     Ok "APK built ($sizeMb MB)"
 }
+# Also on -SkipBuild: a password already in the caller's environment must not be
+# inherited by the git and gh processes below.
+Clear-SigningPassword
 
 # --- Signature check ---------------------------------------------------------
 # Before the tag is pushed, not after: a debug-signed APK must never be

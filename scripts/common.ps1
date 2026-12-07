@@ -152,6 +152,7 @@ function Clear-SigningPassword { $env:PIPE_KEYSTORE_PASSWORD = $null }
 
 function Get-AndroidSdk {
     if ($env:ANDROID_HOME) { return $env:ANDROID_HOME }
+    if ($env:ANDROID_SDK_ROOT) { return $env:ANDROID_SDK_ROOT }
     return "$env:LOCALAPPDATA\Android\Sdk"
 }
 

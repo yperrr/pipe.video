@@ -99,20 +99,33 @@ function Remove-Package([string]$id) {
 
     Only those: `pm uninstall --user N` erases that user's app data, so a copy in
     a work profile, Secure Folder or another person's account is someone's real
-    install and is left alone, with a note. Profiles are matched by name rather
-    than hardcoded to user 95, because the id is a Samsung implementation detail.
+    install and is left alone, with a note.
+
+    A profile counts as a clone by its user type from `dumpsys user` (CLONE or
+    DUAL_APP), not by its display name, which a person can choose. Only where
+    the type is not reported (older Android) does the exact Samsung name
+    DUAL_APP stand in for it. Enumerated rather than hardcoded to user 95,
+    because the id is a Samsung implementation detail.
 #>
 function Remove-ProfileClones([string]$id) {
-    $profiles = (Adb shell pm list users) -join "`n" |
-        Select-String -Pattern 'UserInfo\{(\d+):([^:}]*)' -AllMatches |
-        ForEach-Object { $_.Matches } |
-        ForEach-Object { [pscustomobject]@{ Id = [int]$_.Groups[1].Value; Name = $_.Groups[2].Value } } |
-        Where-Object { $_.Id -ne 0 }
+    $profiles = @()
+    $current = $null
+    foreach ($line in (Adb shell dumpsys user)) {
+        if ($line -match 'UserInfo\{(\d+):([^:}]*)') {
+            $current = [pscustomobject]@{ Id = [int]$Matches[1]; Name = $Matches[2]; Type = '' }
+            $profiles += $current
+        } elseif ($current -and -not $current.Type -and $line -match '^\s*Type:\s*(\S+)') {
+            $current.Type = $Matches[1]
+        }
+    }
+    $profiles = $profiles | Where-Object { $_.Id -ne 0 } | Sort-Object Id -Unique
 
     foreach ($userProfile in $profiles) {
         $present = Adb shell pm list packages --user $userProfile.Id $id
         if ($present -notmatch [regex]::Escape("package:$id")) { continue }
-        if ($userProfile.Name -match '^(DUAL_APP|Clone)') {
+        $isClone = if ($userProfile.Type) { $userProfile.Type -match 'CLONE|DUAL_APP' }
+                   else { $userProfile.Name -ceq 'DUAL_APP' }
+        if ($isClone) {
             Adb shell pm uninstall --user $userProfile.Id $id | Out-Null
             Ok "Removed the clone in profile $($userProfile.Id) ($($userProfile.Name))"
         } else {
@@ -193,7 +206,9 @@ if ($Tests) {
 
         # Not `gradlew connectedAndroidTest`: its test platform downloads extra
         # artifacts, which a TLS-intercepting proxy blocks.
-        $result = Adb shell am instrument -w -e class pipe.video.app.ta.CutExactnessAssemblyTest `
+        # -r: raw status lines, so a test skipped by an assumption (missing
+        # FFmpeg binary or fixture) is visible - JUnit's summary still says OK.
+        $result = Adb shell am instrument -r -w -e class pipe.video.app.ta.CutExactnessAssemblyTest `
             "$testId/androidx.test.runner.AndroidJUnitRunner"
         $result | Select-String -Pattern '^(OK|Tests run|FAILURES|Time:)' | ForEach-Object { Ok $_.ToString().Trim() }
         # Pass only on an explicit "OK (n tests)": a crash, INSTRUMENTATION_FAILED
@@ -202,6 +217,14 @@ if ($Tests) {
             $result | Select-String -Pattern 'AssertionError|^\d+\)|INSTRUMENTATION_FAILED|INSTRUMENTATION_RESULT: shortMsg|Process crashed|Unable to find instrumentation' |
                 ForEach-Object { Warn $_.ToString().Trim() }
             Fail "Assembly tests did not pass."
+        }
+        # Status codes per test: 0 passed, -4 skipped by a failed assumption.
+        $passed  = @($result | Select-String -Pattern '^INSTRUMENTATION_STATUS_CODE: 0\s*$').Count
+        $skipped = @($result | Select-String -Pattern '^INSTRUMENTATION_STATUS_CODE: -4\s*$').Count
+        if ($skipped -gt 0 -or $passed -eq 0) {
+            $result | Select-String -Pattern 'AssumptionViolatedException.*' |
+                Select-Object -First 1 | ForEach-Object { Warn $_.ToString().Trim() }
+            Fail "Assembly tests did not really run: $passed passed, $skipped skipped by assumptions."
         }
     } finally {
         # finally: a failing test must not leave the clone on the phone either.
