@@ -14,8 +14,8 @@
     signs release builds with this key instead of the Android debug key.
 
 .PARAMETER KeystorePath
-    Where to create the keystore. Defaults to
-    %USERPROFILE%\.android-keys\pipe.video-release.jks
+    Where to create the keystore. Defaults to signing\pipe.video-release.jks in
+    the project (gitignored). A path inside the repository must be gitignored.
 
 .PARAMETER Alias
     Key alias inside the keystore. Defaults to "pipe".
@@ -28,7 +28,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$KeystorePath = (Join-Path $env:USERPROFILE '.android-keys\pipe.video-release.jks'),
+    [string]$KeystorePath = (Join-Path (Split-Path -Parent $PSScriptRoot) 'signing\pipe.video-release.jks'),
     [string]$Alias = 'pipe',
     [string]$Name
 )
@@ -50,6 +50,28 @@ $keytool = @(
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 
 if (-not $keytool) { Fail "keytool not found. Install Android Studio or set JAVA_HOME to a JDK." }
+
+
+# Before the key moved into the project it lived in the user profile. An
+# existing setup must keep signing with that key - a new one would make every
+# installed copy refuse the update - so without an explicit -KeystorePath, use
+# it when it is the only one there.
+$legacyKeystore = Join-Path $env:USERPROFILE '.android-keys\pipe.video-release.jks'
+if (-not $PSBoundParameters.ContainsKey('KeystorePath') -and
+    -not (Test-Path $KeystorePath) -and (Test-Path $legacyKeystore)) {
+    Fail @"
+A release key already exists at $legacyKeystore.
+Keep using it: run .\scripts\set-signing-password.ps1 (it finds it there), or move
+it and its .pw file into signing\. This script will not create a second key.
+"@
+}
+
+# A key written inside the working tree must be one git ignores: release.ps1
+# commits with `git add -A`.
+. "$PSScriptRoot\common.ps1"
+Assert-IgnoredIfInRepo $KeystorePath
+Assert-IgnoredIfInRepo (Join-Path (Split-Path -Parent $KeystorePath) `
+    ([IO.Path]::GetFileNameWithoutExtension($KeystorePath) + '.pw'))
 
 # --- Refuse to clobber an existing key ---------------------------------------
 # Overwriting the keystore of a published app is unrecoverable: every installed

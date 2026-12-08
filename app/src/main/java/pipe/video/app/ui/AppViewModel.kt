@@ -1,5 +1,6 @@
 package pipe.video.app.ui
 
+import android.util.Log
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.ContextCompat
@@ -201,6 +202,7 @@ class AppViewModel @Inject constructor(
             return
         }
         _fetchState.value = FetchState.Loading
+        forgetPreview()
         viewModelScope.launch {
             // Read the *persisted* settings (settings.value can be the stale initial
             // default when nothing is currently subscribing to the flow).
@@ -251,6 +253,48 @@ class AppViewModel @Inject constructor(
     }
 
     fun setFormat(format: OutputFormat) { _format.value = format }
+
+    /**
+     * Frame rate of the stream the editor is previewing (0 while unknown). The
+     * export ends on the frame the preview shows as last, which depends on it.
+     */
+    var previewFrameRate: Float = 0f
+        private set
+
+    /** A frame the preview showed at a selection bound: [ptsUs] for bound value [boundMs]. */
+    private data class BoundFrame(val boundMs: Long, val ptsUs: Long)
+
+    private var startFrame: BoundFrame? = null
+    private var endFrame: BoundFrame? = null
+
+    /**
+     * Records the frame the preview put on screen at a selection bound. The export
+     * then starts and ends on those very frames - what the editor showed is what
+     * the file holds - instead of recomputing them from the timecodes, which the
+     * preview stream maps a few milliseconds differently from the download.
+     */
+    fun setBoundFrame(isStart: Boolean, boundMs: Long, ptsUs: Long) {
+        if (ptsUs < 0) return  // 0 is a real timestamp: the very first frame
+        val frame = BoundFrame(boundMs, ptsUs)
+        Log.i("PipePreview", "shown ${if (isStart) "start" else "end"} frame ${ptsUs}us for bound ${boundMs}ms")
+        if (isStart) startFrame = frame else endFrame = frame
+    }
+
+    /** The recorded frame for the current bound value, or -1 when there is none. */
+    private fun boundFrameUs(frame: BoundFrame?, boundMs: Long): Long =
+        frame?.takeIf { it.boundMs == boundMs }?.ptsUs ?: -1L
+
+    /** What the preview recorded belongs to one source: drop it for the next. */
+    private fun forgetPreview() {
+        startFrame = null
+        endFrame = null
+        previewFrameRate = 0f
+    }
+
+    fun setPreviewFrameRate(fps: Float) {
+        if (fps != previewFrameRate) Log.i("PipePreview", "preview frame rate: $fps")
+        previewFrameRate = fps
+    }
 
     fun setAutoCrop(enabled: Boolean) { _autoCrop.value = enabled }
 
@@ -307,6 +351,9 @@ class AppViewModel @Inject constructor(
                 ProcessingService.intent(
                     context, info.sourceUrl, range, format, _autoCrop.value,
                     _mixInputPath.value, info.isMusic, cropFilter, captions,
+                    previewFrameRate,
+                    boundFrameUs(startFrame, range.startMs),
+                    boundFrameUs(endFrame, range.endMs),
                 ),
             )
         }
@@ -343,6 +390,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun reset() {
+        forgetPreview()
         _fetchState.value = FetchState.Idle
         _processState.value = ProcessState.Idle
         _trimRange.value = TrimRange(0, 0)

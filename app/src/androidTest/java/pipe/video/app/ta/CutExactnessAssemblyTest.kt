@@ -61,7 +61,7 @@ class CutExactnessAssemblyTest {
     fun trimExactProducesTheSelectedLength() {
         val src = source(ClipAlignment.sectionEndMs(selection.durationMs))   // 13000 ms
 
-        val out = runner.trimExact(src, ClipAlignment.cutDurationMs(selection))
+        val out = runner.trimExact(src, ClipAlignment.cutDurationMs(selection) * 1000)
         assertNotNull("trimExact produced nothing", out)
 
         val measured = FfmpegFixture.durationMs(context, out!!)!!
@@ -84,7 +84,7 @@ class CutExactnessAssemblyTest {
             context, File(workDir, "marked.mp4"), leadMs = 400, totalMs = overlongMs,
         )
 
-        val out = runner.trimExact(src, ClipAlignment.cutDurationMs(selection))
+        val out = runner.trimExact(src, ClipAlignment.cutDurationMs(selection) * 1000)
         assertNotNull("trimExact produced nothing", out)
 
         val luma = FfmpegFixture.firstFrameLuma(context, out!!)
@@ -99,7 +99,7 @@ class CutExactnessAssemblyTest {
     @Test
     fun trimExactKeepsAudioAndVideoTheSameLength() {
         val src = source(ClipAlignment.sectionEndMs(selection.durationMs))
-        val out = runner.trimExact(src, ClipAlignment.cutDurationMs(selection))!!
+        val out = runner.trimExact(src, ClipAlignment.cutDurationMs(selection) * 1000)!!
 
         // Read from the MP4 header rather than ffmpeg's summary: the container
         // duration hides a divergence between the tracks, and that divergence is
@@ -127,7 +127,7 @@ class CutExactnessAssemblyTest {
         )
         val copyOff = abs(FfmpegFixture.durationMs(context, copied)!! - want)
 
-        val exact = runner.trimExact(source(ClipAlignment.sectionEndMs(want)), want)
+        val exact = runner.trimExact(source(ClipAlignment.sectionEndMs(want)), want * 1000)
         assertNotNull("trimExact produced nothing", exact)
         val exactOff = abs(FfmpegFixture.durationMs(context, exact!!)!! - want)
 
@@ -136,11 +136,59 @@ class CutExactnessAssemblyTest {
     }
 
     @Test
+    fun aSealedClipLastsExactlyTheSelection() {
+        // 10.237 s is not a whole number of frames at 23.976 fps: unsealed, the
+        // last frame keeps its full period and the file runs up to 41 ms long.
+        val want = 10_237L
+        val src = source(ClipAlignment.sectionEndMs(want))
+        val cut = runner.trimExact(src, want * 1000)
+        assertNotNull("trimExact produced nothing", cut)
+
+        val sealed = runner.sealDuration(cut!!, want * 1000)
+        assertNotNull("sealDuration produced nothing", sealed)
+
+        val d = Mp4Reader.read(sealed!!)
+        assertNotNull("could not read MP4 header", d)
+        assertTrue("container lasts ${d!!.containerMs}ms, wanted ${want}ms", abs(d.containerMs - want) <= 1)
+        assertTrue("video track lasts ${d.videoMs}ms, wanted ${want}ms", abs(d.videoMs!! - want) <= 1)
+    }
+
+    @Test
+    fun sealingDoesNotMoveTheFirstFrame() {
+        // The clamp rewrites packet timing; with B-frames in the stream it once
+        // shifted the picture by a frame. A black lead-in cannot see a one-frame
+        // shift, so compare the frames themselves: sealing is a stream copy, and
+        // every frame must come out identical, at the same timestamp.
+        val want = ClipAlignment.cutDurationMs(selection)
+        val cut = runner.trimExact(source(ClipAlignment.sectionEndMs(want)), want * 1000)
+        assertNotNull("trimExact produced nothing", cut)
+        val before = File(workDir, "before_seal.mp4").also { cut!!.copyTo(it, overwrite = true) }
+
+        val sealed = runner.sealDuration(cut!!, want * 1000)
+        assertNotNull("sealDuration produced nothing", sealed)
+
+        val expected = videoFrameHashes(before)
+        val actual = videoFrameHashes(sealed!!)
+        assertTrue("could not hash the frames", expected.size > 10)
+        assertEquals("frame count changed", expected.size, actual.size)
+        // pts and picture hash of every frame but the last, whose duration is
+        // the one thing sealing is meant to change.
+        assertEquals(expected.dropLast(1), actual.dropLast(1))
+    }
+
+    /** "pts,hash" of each video frame, from ffmpeg's framemd5 muxer. */
+    private fun videoFrameHashes(file: File): List<String> =
+        FfmpegFixture.run(context, "-v", "error", "-i", file.absolutePath, "-map", "0:v", "-f", "framemd5", "-")
+            .lines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { line -> line.split(",").map(String::trim).let { "${it[2]},${it[5]}" } }
+
+    @Test
     fun croppingPreservesTheCutLength() {
         // The crop pass runs after the cut and sets no -t of its own, so it must
         // hand back exactly what it was given.
         val src = source(ClipAlignment.sectionEndMs(selection.durationMs))
-        val cut = runner.trimExact(src, ClipAlignment.cutDurationMs(selection))!!
+        val cut = runner.trimExact(src, ClipAlignment.cutDurationMs(selection) * 1000)!!
         val before = FfmpegFixture.durationMs(context, cut)!!
 
         val cropped = runner.applyCropFilter(cut, "crop=320:180:0:0")

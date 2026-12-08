@@ -37,6 +37,11 @@ captures/
 *.keystore
 keystore.properties
 
+# Local signing material: the key and its DPAPI-encrypted password, kept inside
+# the project on purpose. The whole directory is ignored rather than matching
+# individual extensions, so anything dropped in it stays out of git by default -
+# the .pw file is not a *.jks and would otherwise have been committable.
+/signing/
 # Release automation secrets
 .github-token
 

@@ -45,6 +45,82 @@ function Invoke-Native {
     } finally { $ErrorActionPreference = $previous }
 }
 
+# Captured while this file is being dot-sourced: inside a function body
+# $PSScriptRoot would resolve against the *calling* script instead.
+$PipeScriptsDir = $PSScriptRoot
+
+function Get-RepoRoot  { Split-Path -Parent $PipeScriptsDir }
+function Get-SigningDir { Join-Path (Get-RepoRoot) 'signing' }
+
+<#
+    Refuses to run unless git really ignores the signing directory.
+
+    The key lives inside the working tree, so the only thing standing between it
+    and a public commit is one .gitignore line. Asking git directly - rather than
+    trusting that the line is still there and still matches - is the difference
+    between a rule and a hope. `git check-ignore` exits 1 when a path is NOT
+    ignored, which is exactly the case worth stopping for.
+#>
+function Assert-SigningIgnored {
+    # The configured keystore may live anywhere -keystore.properties says, not
+    # only under signing\: check it and its password file wherever they are.
+    foreach ($path in Get-ConfiguredSigningFiles) { Assert-IgnoredIfInRepo $path }
+
+    $dir = Get-SigningDir
+    if (-not (Test-Path $dir)) { return }
+    foreach ($file in Get-ChildItem $dir -File -ErrorAction SilentlyContinue) {
+        Invoke-Native 'git' @('check-ignore', '-q', $file.FullName) | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Fail @"
+$($file.Name) in signing\ is NOT ignored by git - refusing to continue.
+
+The release key and its password live there. Add this to .gitignore before doing
+anything else, then try again:
+    /signing/
+"@
+        }
+    }
+}
+<#
+    Fails when $Path is inside the working tree and git would not ignore it.
+
+    Works for files that do not exist yet (check-ignore matches the path, not the
+    file), so it can guard a key before it is written. --no-index also catches a
+    file that is ignored on paper but already tracked.
+#>
+function Assert-IgnoredIfInRepo([string]$Path) {
+    if (-not $Path) { return }
+    $root = [IO.Path]::GetFullPath((Get-RepoRoot)).TrimEnd('') + ''
+    $full = [IO.Path]::GetFullPath($Path)
+    if (-not $full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { return }
+    Invoke-Native 'git' @('-C', $root, 'check-ignore', '-q', '--no-index', $full) | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Fail @"
+$full is inside the repository and NOT ignored by git - refusing to continue.
+
+It is signing material: a release commit would publish it. Move it under
+signing\ (ignored) or outside the repository, or add it to .gitignore.
+"@
+    }
+}
+
+<#
+    The keystore named in keystore.properties and its DPAPI password file next to
+    it, as full paths ("~/" expanded, relative paths taken from the repo root).
+#>
+function Get-ConfiguredSigningFiles {
+    $props = Join-Path (Get-RepoRoot) 'keystore.properties'
+    if (-not (Test-Path $props)) { return @() }
+    $line = Select-String -Path $props -Pattern '^\s*storeFile\s*=\s*(.+?)\s*$' | Select-Object -First 1
+    if (-not $line) { return @() }
+    $store = $line.Matches[0].Groups[1].Value
+    if ($store.StartsWith('~')) { $store = $env:USERPROFILE + $store.Substring(1) }
+    if (-not [IO.Path]::IsPathRooted($store)) { $store = Join-Path (Get-RepoRoot) $store }
+    $store = [IO.Path]::GetFullPath($store)
+    $pw = Join-Path (Split-Path -Parent $store) ([IO.Path]::GetFileNameWithoutExtension($store) + '.pw')
+    return @($store, $pw)
+}
+
 <#
     Major Java version of an installed runtime, or 0 if it is unusable.
     Read from the JDK's own `release` file: running `javac -version` would trip
@@ -118,7 +194,13 @@ Install Android Studio, or pass one explicitly with -JdkHome 'C:\path\to\jdk'.
     in the process list. Returns $true when a password was made available.
 #>
 function Unlock-SigningPassword {
-    $pwFile = Join-Path $env:USERPROFILE '.android-keys\pipe.video-release.pw'
+    # In the project (gitignored) since the key was moved there; the old
+    # per-user location still works so an existing setup does not break.
+    $pwFile = Join-Path (Get-SigningDir) 'pipe.video-release.pw'
+    if (-not (Test-Path $pwFile)) {
+        $legacy = Join-Path $env:USERPROFILE '.android-keys\pipe.video-release.pw'
+        if (Test-Path $legacy) { $pwFile = $legacy }
+    }
     if (-not (Test-Path $pwFile)) {
         Warn "no encrypted password at $pwFile"
         Warn "the build will fall back to the debug key; run scripts\set-signing-password.ps1"

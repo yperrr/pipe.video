@@ -26,6 +26,7 @@ import pipe.video.app.domain.SubtitleCue
 import pipe.video.app.domain.TrimRange
 import pipe.video.app.util.TimeCode
 import java.io.File
+import kotlin.math.abs
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -215,11 +216,19 @@ class YtDlpRepository @Inject constructor(
         isMusic: Boolean,
         cropFilter: String?,
         gifCaptions: List<FFmpegRunner.TimedCaption>,
+        /** The editor preview's frame rate, to end on the frame it showed (0 = unknown). */
+        previewFrameRate: Float = 0f,
+        /** Timestamps of the frames the preview showed at the bounds (-1 = unknown). */
+        startFrameUs: Long = -1,
+        endFrameUs: Long = -1,
     ): Flow<DownloadState> = callbackFlow {
         ensureInitialized()
         val baseName = clipStorage.newBaseName()
         val outputTemplate = "${clipStorage.clipsDir.absolutePath}/$baseName.%(ext)s"
         val processId = UUID.randomUUID().toString()
+        // Video exports cut on the frames the editor showed, picked by their place
+        // in the source timeline: the section keeps its source timestamps for that.
+        val keepSourceTime = format.isVideo
 
         val request = YoutubeDLRequest(sourceUrl).apply {
             addOption("--no-playlist")
@@ -230,13 +239,16 @@ class YtDlpRepository @Inject constructor(
             // Download ONLY the fragments overlapping the window (never the whole
             // video). --force-keyframes-at-cuts makes the START exact, but yt-dlp
             // can shorten the TAIL by a fragment — so we ask for +3s of padding at
-            // the end and trim the exact end locally right after (stream copy).
+            // the end and cut the exact end locally right after (re-encoded).
             addOption(
                 "--download-sections",
                 "*${TimeCode.toSeconds(range.startMs)}-${TimeCode.toSeconds(ClipAlignment.sectionEndMs(range.endMs))}",
             )
             addOption("--force-keyframes-at-cuts")
             applyFormatOptions(format, embedTags = isMusic)
+            // Copied packets keep the source's own timestamps, keyframe lead-in
+            // included, so cutWindows can pick frames by their true time.
+            if (keepSourceTime) addOption("--downloader-args", "ffmpeg_o:-copyts")
         }
         request.applyYoutubeArgs(sourceUrl)
         val cookieFile = request.applyCookies()
@@ -266,11 +278,10 @@ class YtDlpRepository @Inject constructor(
                 trySend(DownloadState.Failed(context.getString(R.string.error_no_output)))
             } else {
                 Log.i(TAG, "process done in ${elapsed}ms: ${produced.name} (${produced.length()} bytes)")
-                // Align the clip exactly on the requested window. yt-dlp can deliver
-                // extra lead-in (keyframe before the start) and we asked for +3s of
-                // tail padding: measure the real duration, derive the head excess,
-                // and cut head+tail precisely so preview, result AND subtitle cue
-                // windows all share the same timeline.
+                // Align the clip exactly on the requested window. The segment
+                // already starts on the requested instant (see CUT_START_MS) and
+                // carries +3s of tail padding: cut it to the selection's length so
+                // preview, result AND subtitle cue windows share one timeline.
                 val clipMs = ClipAlignment.cutDurationMs(range)
                 val measuredMs = ffmpeg.durationOf(produced)
                 // Length only. Where to start is not in question: see CUT_START_MS.
@@ -284,10 +295,28 @@ class YtDlpRepository @Inject constructor(
                 // the requested duration and leaves the audio and video tracks
                 // different lengths - the clip then no longer matches the window the
                 // preview showed. Re-encoding is the only way `-t` lands exactly.
-                val exact = ffmpeg.trimExact(produced, clipMs) ?: produced
+                val windows = ClipAlignment.cutWindows(
+                    range, startFrameUs, endFrameUs,
+                    fileFrameRate = if (keepSourceTime) ffmpeg.frameRateOf(produced) ?: 0f else 0f,
+                    previewFrameRate = previewFrameRate,
+                )
+                Log.i(TAG, "cut: $windows")
+                // No fallback to the downloaded segment: it carries the padding and
+                // the keyframe lead-in, so handing it over as the clip would be a
+                // silent wrong result. Better to say the export failed.
+                val exact: File? = if (keepSourceTime) {
+                    ffmpeg.cutWindows(produced, windows)
+                } else {
+                    ffmpeg.trimExact(produced, range.durationMs * 1000)
+                }
+                if (exact == null) {
+                    produced.delete()
+                    trySend(DownloadState.Failed(context.getString(R.string.error_processing_failed)))
+                }
                 // Post-processing: mix onto a picked visual, or auto-crop borders.
                 // Our ffmpeg passes report real progress (parsed from `time=`).
                 val cropped: File? = when {
+                    exact == null -> null
                     format.isMix -> when {
                         mixInputPath == null -> {
                             trySend(DownloadState.Failed(context.getString(R.string.error_no_mix_input)))
@@ -318,12 +347,27 @@ class YtDlpRepository @Inject constructor(
                     }
                     else -> exact
                 }
+                // Last step for an MP4: clamp the frame that overlaps the end bound,
+                // so the file lasts exactly the selection instead of up to a frame
+                // more. Must come after any re-encode (crop), which would restore
+                // that frame's full period. GIF timing is set by its own fps. A mix
+                // is an MP4 too, and -shortest alone leaves its last frame long.
+                val sealed: File? = when {
+                    cropped == null -> null
+                    (format.isVideo && !format.isGif) || format.isMix ->
+                        ffmpeg.sealDuration(cropped, windows.audioToUs - windows.audioFromUs) ?: run {
+                            cropped.delete()
+                            trySend(DownloadState.Failed(context.getString(R.string.error_processing_failed)))
+                            null
+                        }
+                    else -> cropped
+                }
                 // GIF: convert the (possibly cropped) clip, with optional meme caption.
                 val finalFile: File? = when {
-                    cropped == null -> null
+                    sealed == null -> null
                     format.isGif -> {
                         trySend(DownloadState.Progress(-1f, 0, "", JobStage.CONVERTING))
-                        val gif = ffmpeg.toGif(cropped, gifCaptions, clipMs) { f ->
+                        val gif = ffmpeg.toGif(sealed, gifCaptions, clipMs) { f ->
                             trySend(DownloadState.Progress(f, 0, "", JobStage.CONVERTING))
                         }
                         gifCaptions.forEach { File(it.path).delete() }
@@ -332,7 +376,7 @@ class YtDlpRepository @Inject constructor(
                             null
                         }
                     }
-                    else -> cropped
+                    else -> sealed
                 }
                 if (finalFile != null) {
                     trySend(

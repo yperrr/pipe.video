@@ -31,6 +31,22 @@ class TimeCodeTest {
     }
 
     @Test
+    fun `every hundredth of a second survives parsing`() {
+        // Parsing through a Double turned 2.01 into 2009 ms, and about one
+        // hundredth in a hundred the same way.
+        for (cs in 0L until 60_000L) {
+            val text = String.format(java.util.Locale.US, "%d:%02d.%02d", cs / 6000, cs / 100 % 60, cs % 100)
+            assertEquals(text, cs * 10, TimeCode.parse(text))
+        }
+    }
+
+    @Test
+    fun `accepts a decimal comma`() {
+        assertEquals(2_010L, TimeCode.parse("0:02,01"))
+        assertEquals(62_290L, TimeCode.parse("1:02,29"))
+    }
+
+    @Test
     fun `ignores surrounding spaces`() {
         assertEquals(83_000L, TimeCode.parse("  1:23  "))
     }
