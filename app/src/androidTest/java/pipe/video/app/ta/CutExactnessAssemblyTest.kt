@@ -156,19 +156,32 @@ class CutExactnessAssemblyTest {
     @Test
     fun sealingDoesNotMoveTheFirstFrame() {
         // The clamp rewrites packet timing; with B-frames in the stream it once
-        // shifted the picture by a frame. Same black-lead check as above.
+        // shifted the picture by a frame. A black lead-in cannot see a one-frame
+        // shift, so compare the frames themselves: sealing is a stream copy, and
+        // every frame must come out identical, at the same timestamp.
         val want = ClipAlignment.cutDurationMs(selection)
-        val src = FfmpegFixture.makeMarkedSource(
-            context, File(workDir, "marked_seal.mp4"),
-            leadMs = 400, totalMs = ClipAlignment.sectionEndMs(want),
-        )
-        val sealed = runner.sealDuration(runner.trimExact(src, want * 1000)!!, want * 1000)
+        val cut = runner.trimExact(source(ClipAlignment.sectionEndMs(want)), want * 1000)
+        assertNotNull("trimExact produced nothing", cut)
+        val before = File(workDir, "before_seal.mp4").also { cut!!.copyTo(it, overwrite = true) }
+
+        val sealed = runner.sealDuration(cut!!, want * 1000)
         assertNotNull("sealDuration produced nothing", sealed)
 
-        val luma = FfmpegFixture.firstFrameLuma(context, sealed!!)
-        assertNotNull("could not read the clip's first frame", luma)
-        assertTrue("sealed clip opens on luma $luma instead of the black lead", luma!! < 40)
+        val expected = videoFrameHashes(before)
+        val actual = videoFrameHashes(sealed!!)
+        assertTrue("could not hash the frames", expected.size > 10)
+        assertEquals("frame count changed", expected.size, actual.size)
+        // pts and picture hash of every frame but the last, whose duration is
+        // the one thing sealing is meant to change.
+        assertEquals(expected.dropLast(1), actual.dropLast(1))
     }
+
+    /** "pts,hash" of each video frame, from ffmpeg's framemd5 muxer. */
+    private fun videoFrameHashes(file: File): List<String> =
+        FfmpegFixture.run(context, "-v", "error", "-i", file.absolutePath, "-map", "0:v", "-f", "framemd5", "-")
+            .lines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { line -> line.split(",").map(String::trim).let { "${it[2]},${it[5]}" } }
 
     @Test
     fun croppingPreservesTheCutLength() {

@@ -19,8 +19,9 @@
     Run this after creating the key, and again after every password change.
 
 .PARAMETER KeystorePath
-    Keystore the password belongs to. Defaults to
-    %USERPROFILE%\.android-keys\pipe.video-release.jks
+    Keystore the password belongs to. Defaults to signing\pipe.video-release.jks
+    in the project, or the former %USERPROFILE%\.android-keys location when only
+    that one exists.
 
 .PARAMETER Alias
     Key alias to verify against. Defaults to "pipe".
@@ -40,6 +41,18 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 function Info($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Ok($msg) { Write-Host "  ok $msg" -ForegroundColor Green }
 function Fail($msg) { Write-Host "  !! $msg" -ForegroundColor Red; exit 1 }
+
+
+# Before the key moved into the project it lived in the user profile. An
+# existing setup must keep signing with that key - a new one would make every
+# installed copy refuse the update - so without an explicit -KeystorePath, use
+# it when it is the only one there.
+$legacyKeystore = Join-Path $env:USERPROFILE '.android-keys\pipe.video-release.jks'
+if (-not $PSBoundParameters.ContainsKey('KeystorePath') -and
+    -not (Test-Path $KeystorePath) -and (Test-Path $legacyKeystore)) {
+    $KeystorePath = $legacyKeystore
+    Ok "Using the existing key at $KeystorePath"
+}
 
 if (-not (Test-Path $KeystorePath)) {
     Fail "No keystore at $KeystorePath. Create one first: .\scripts\make-signing-key.ps1"

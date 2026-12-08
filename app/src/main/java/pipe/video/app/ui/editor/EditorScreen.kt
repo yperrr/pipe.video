@@ -2,6 +2,8 @@ package pipe.video.app.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import android.os.Looper
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -217,19 +219,11 @@ fun EditorScreen(
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
-                // The export ends on the frame the preview shows, so it needs the
-                // preview's frame rate (it can change as quality adapts).
-                (player as? ExoPlayer)?.videoFormat?.frameRate
-                    ?.takeIf { it > 0f }
-                    ?.let { appViewModel.setPreviewFrameRate(it) }
-            }
-
-            override fun onRenderedFirstFrame() {
-                // First frame after a seek to a bound: that is the frame the user
-                // sees there, and the export cuts on it (see AppViewModel.boundFrame).
-                val bound = endHold.pendingBound ?: return
-                endHold.pendingBound = null
-                appViewModel.setBoundFrame(bound.isStart, bound.ms, endHold.shownFrameUs.get())
+                // The rate of what is playing now (it changes as quality adapts).
+                // Unknown stays unknown: no rate carried over from another stream.
+                val fps = (player as? ExoPlayer)?.videoFormat?.frameRate ?: 0f
+                endHold.reportedFps = if (fps > 0f) fps else 0f
+                appViewModel.setPreviewFrameRate(endHold.frameRate())
             }
 
             override fun onPositionDiscontinuity(
@@ -254,16 +248,21 @@ fun EditorScreen(
             }
         }
         player.addListener(listener)
-        // Playback thread: remember the timestamp of every frame put on screen.
+        // Playback thread: every frame put on screen. A frame recorded for a bound
+        // is the one the user sees there; the export cuts on it.
+        val mainHandler = android.os.Handler(Looper.getMainLooper())
         player.setVideoFrameMetadataListener { presentationTimeUs, _, _, _ ->
-            endHold.shownFrameUs.set(presentationTimeUs)
+            endHold.onFrameShown(presentationTimeUs) { isStart, boundMs, ptsUs ->
+                mainHandler.post { appViewModel.setBoundFrame(isStart, boundMs, ptsUs) }
+            }
         }
         previewSource?.let {
             player.setMediaItem(MediaItem.fromUri(it))
             player.prepare()
             // Start the playhead at the initial start bound (e.g. a ?t= timecode).
-            endHold.pendingBound = Bound(isStart = true, ms = appViewModel.trimRange.value.startMs)
-            player.seekTo(appViewModel.trimRange.value.startMs)
+            val startMs = appViewModel.trimRange.value.startMs
+            endHold.expect(isStart = true, boundMs = startMs, seekMs = startMs)
+            player.seekTo(startMs)
         }
         onDispose {
             player.removeListener(listener)
@@ -275,7 +274,7 @@ fun EditorScreen(
     // handled by the monitor below (so re-pressing play can continue past it).
     LaunchedEffect(playSelectionTrigger) {
         if (playSelectionTrigger == 0) return@LaunchedEffect
-        endHold.pendingBound = Bound(isStart = true, ms = trimRange.startMs)
+        endHold.expect(isStart = true, boundMs = trimRange.startMs, seekMs = trimRange.startMs)
         player.seekTo(trimRange.startMs)
         player.play()
     }
@@ -303,10 +302,10 @@ fun EditorScreen(
                 return@createMessage
             }
             player.pause()
-            val park = ClipAlignment.lastFrameSeekMs(endMs, appViewModel.previewFrameRate)
+            val park = ClipAlignment.lastFrameSeekMs(endMs, endHold.frameRate())
             endHold.parkedAtMs = park
             endHold.passNext = true
-            endHold.pendingBound = Bound(isStart = false, ms = endMs)
+            endHold.expect(isStart = false, boundMs = endMs, seekMs = park)
             player.seekTo(park)
         }
             .setLooper(Looper.getMainLooper())
@@ -321,15 +320,14 @@ fun EditorScreen(
     LaunchedEffect(trimRange) {
         when {
             trimRange.startMs != lastRange.startMs -> {
-                endHold.pendingBound = Bound(isStart = true, ms = trimRange.startMs)
+                endHold.expect(isStart = true, boundMs = trimRange.startMs, seekMs = trimRange.startMs)
                 player.seekTo(trimRange.startMs)
             }
             // Show the clip's last frame, not the one after it.
             trimRange.endMs != lastRange.endMs -> {
-                endHold.pendingBound = Bound(isStart = false, ms = trimRange.endMs)
-                player.seekTo(
-                    ClipAlignment.lastFrameSeekMs(trimRange.endMs, appViewModel.previewFrameRate),
-                )
+                val park = ClipAlignment.lastFrameSeekMs(trimRange.endMs, endHold.frameRate())
+                endHold.expect(isStart = false, boundMs = trimRange.endMs, seekMs = park)
+                player.seekTo(park)
             }
         }
         lastRange = trimRange
@@ -347,7 +345,6 @@ fun EditorScreen(
     }
     val seekBy: (Long) -> Unit = { delta ->
         val duration = info?.durationMs ?: Long.MAX_VALUE
-        endHold.pendingBound = null
         player.seekTo((player.currentPosition + delta).coerceIn(0L, duration))
         seekForward = delta > 0
         seekTick++
@@ -831,16 +828,59 @@ private fun CreateButton(loading: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** A seek to a selection bound whose first rendered frame is to be recorded. */
-private data class Bound(val isStart: Boolean, val ms: Long)
+/** A seek to a selection bound, waiting for the frame it brings on screen. */
+private data class PendingBound(val boundMs: Long, val seekUs: Long)
 
-/** State of the end-of-selection stop, see the player message in EditorScreen. */
+/** State of the end-of-selection stop and of the bound-frame capture. */
 private class EndHold {
-    /** Timestamp of the frame last put on screen (written on the playback thread). */
-    val shownFrameUs = java.util.concurrent.atomic.AtomicLong(-1)
+    /** Frame rate the player reports for what it plays now, 0 when unknown. */
+    @Volatile var reportedFps = 0f
 
-    /** The bound whose seek is in flight, recorded once its first frame shows. */
-    var pendingBound: Bound? = null
+    /** Shortest gap seen between two consecutive frames: the period, measured. */
+    private val measuredPeriodUs = AtomicLong(0)
+    private val lastFrameUs = AtomicLong(-1)
+
+    private val pendingStart = AtomicReference<PendingBound?>(null)
+    private val pendingEnd = AtomicReference<PendingBound?>(null)
+
+    /** The reported rate, else the one measured from the frames, else 0. */
+    fun frameRate(): Float {
+        if (reportedFps > 0f) return reportedFps
+        val period = measuredPeriodUs.get()
+        return if (period > 0) 1_000_000f / period else 0f
+    }
+
+    /**
+     * Records the frame a seek to [seekMs] for a bound will put on screen. Each
+     * bound keeps its own pending seek, so overlapping seeks do not mix them up.
+     */
+    fun expect(isStart: Boolean, boundMs: Long, seekMs: Long) {
+        (if (isStart) pendingStart else pendingEnd).set(PendingBound(boundMs, seekMs * 1000))
+    }
+
+    /**
+     * Called for every frame shown (playback thread). After an exact seek to T the
+     * player shows the first frame starting at or after T, and only one frame
+     * starts in `[T, T + period)` - so a frame in that window *is* the one the
+     * seek shows, whenever it arrives and whatever was on screen before. Nothing
+     * here relies on a callback firing once per seek.
+     */
+    fun onFrameShown(ptsUs: Long, record: (isStart: Boolean, boundMs: Long, ptsUs: Long) -> Unit) {
+        val previous = lastFrameUs.getAndSet(ptsUs)
+        val gap = ptsUs - previous
+        if (previous >= 0 && gap in 1_000..200_000) {
+            measuredPeriodUs.updateAndGet { old -> if (old == 0L || gap < old) gap else old }
+        }
+        val fps = frameRate()
+        if (fps <= 0f) return
+        val periodUs = (1_000_000.0 / fps).toLong()
+        for ((isStart, pending) in listOf(true to pendingStart, false to pendingEnd)) {
+            val p = pending.get() ?: continue
+            if (ptsUs >= p.seekUs && ptsUs < p.seekUs + periodUs && pending.compareAndSet(p, null)) {
+                record(isStart, p.boundMs, ptsUs)
+            }
+        }
+    }
 
     /** Let the next crossing of the end through: the user pressed play after a stop. */
     var passNext = false

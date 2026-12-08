@@ -48,6 +48,10 @@ function Get-SigningDir { Join-Path (Get-RepoRoot) 'signing' }
     ignored, which is exactly the case worth stopping for.
 #>
 function Assert-SigningIgnored {
+    # The configured keystore may live anywhere -keystore.properties says, not
+    # only under signing\: check it and its password file wherever they are.
+    foreach ($path in Get-ConfiguredSigningFiles) { Assert-IgnoredIfInRepo $path }
+
     $dir = Get-SigningDir
     if (-not (Test-Path $dir)) { return }
     foreach ($file in Get-ChildItem $dir -File -ErrorAction SilentlyContinue) {
@@ -63,6 +67,46 @@ anything else, then try again:
         }
     }
 }
+<#
+    Fails when $Path is inside the working tree and git would not ignore it.
+
+    Works for files that do not exist yet (check-ignore matches the path, not the
+    file), so it can guard a key before it is written. --no-index also catches a
+    file that is ignored on paper but already tracked.
+#>
+function Assert-IgnoredIfInRepo([string]$Path) {
+    if (-not $Path) { return }
+    $root = [IO.Path]::GetFullPath((Get-RepoRoot)).TrimEnd('') + ''
+    $full = [IO.Path]::GetFullPath($Path)
+    if (-not $full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { return }
+    Invoke-Native 'git' @('-C', $root, 'check-ignore', '-q', '--no-index', $full) | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Fail @"
+$full is inside the repository and NOT ignored by git - refusing to continue.
+
+It is signing material: a release commit would publish it. Move it under
+signing\ (ignored) or outside the repository, or add it to .gitignore.
+"@
+    }
+}
+
+<#
+    The keystore named in keystore.properties and its DPAPI password file next to
+    it, as full paths ("~/" expanded, relative paths taken from the repo root).
+#>
+function Get-ConfiguredSigningFiles {
+    $props = Join-Path (Get-RepoRoot) 'keystore.properties'
+    if (-not (Test-Path $props)) { return @() }
+    $line = Select-String -Path $props -Pattern '^\s*storeFile\s*=\s*(.+?)\s*$' | Select-Object -First 1
+    if (-not $line) { return @() }
+    $store = $line.Matches[0].Groups[1].Value
+    if ($store.StartsWith('~')) { $store = $env:USERPROFILE + $store.Substring(1) }
+    if (-not [IO.Path]::IsPathRooted($store)) { $store = Join-Path (Get-RepoRoot) $store }
+    $store = [IO.Path]::GetFullPath($store)
+    $pw = Join-Path (Split-Path -Parent $store) ([IO.Path]::GetFileNameWithoutExtension($store) + '.pw')
+    return @($store, $pw)
+}
+
 <#
     Major Java version of an installed runtime, or 0 if it is unusable.
     Read from the JDK's own `release` file: running `javac -version` would trip

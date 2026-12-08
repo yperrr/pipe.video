@@ -43,6 +43,8 @@ class FFmpegRunner @Inject constructor(
         vararg args: String,
         durationMs: Long = 0,
         onProgress: ((Float) -> Unit)? = null,
+        /** False only for `ffmpeg -i <file>` probes, which always exit 1. */
+        requireSuccess: Boolean = true,
     ): String {
         val command = mutableListOf(ffmpegBin.absolutePath).apply { addAll(args) }
         val process = ProcessBuilder(command)
@@ -69,6 +71,9 @@ class FFmpegRunner @Inject constructor(
         } else if (exit != 0) {
             Log.w(TAG, "ffmpeg exited with $exit")
         }
+        // A non-zero exit means the output, even a non-empty one, is partial:
+        // callers must not take it, nor delete their input in its favour.
+        if (requireSuccess && exit != 0) throw FfmpegFailedException(exit, output.takeLast(500).toString())
         return output.toString()
     }
 
@@ -131,6 +136,7 @@ class FFmpegRunner @Inject constructor(
             )
         }.getOrElse {
             Log.e(TAG, "crop encode failed", it)
+            output.delete()
             return null
         }
         if (!output.exists() || output.length() == 0L) {
@@ -166,7 +172,8 @@ class FFmpegRunner @Inject constructor(
                 "-i", audio.absolutePath,
                 // libx264 + yuv420p require even dimensions: round width/height down.
                 "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
-                "-c:v", "libx264", "-tune", "stillimage", "-r", "30",
+                // No B-frames: sealDuration trims this file's last frame.
+                "-c:v", "libx264", "-tune", "stillimage", "-r", "30", "-bf", "0",
                 "-c:a", "aac", "-b:a", "192k",
                 "-shortest", "-movflags", "+faststart", output.absolutePath,
             )
@@ -176,7 +183,12 @@ class FFmpegRunner @Inject constructor(
                 "-i", visual.absolutePath,
                 "-i", audio.absolutePath,
                 "-map", "0:v:0", "-map", "1:a:0",
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                // Re-encoded rather than copied: the picked video may hold
+                // B-frames, and sealDuration needs a stream without them to trim
+                // the last frame to the selection.
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-bf", "0",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "192k",
                 "-shortest", "-movflags", "+faststart", output.absolutePath,
             )
         }
@@ -184,6 +196,7 @@ class FFmpegRunner @Inject constructor(
             run(*args, durationMs = durationMs, onProgress = onProgress)
         }.getOrElse {
             Log.e(TAG, "mix failed", it)
+            output.delete()
             return null
         }
         if (!output.exists() || output.length() == 0L) {
@@ -198,7 +211,7 @@ class FFmpegRunner @Inject constructor(
     /** Reads the container duration of [input] in ms (parsed from ffmpeg -i). */
     fun durationOf(input: File): Long? {
         if (!isAvailable) return null
-        val log = runCatching { run("-hide_banner", "-i", input.absolutePath) }.getOrElse { return null }
+        val log = runCatching { run("-hide_banner", "-i", input.absolutePath, requireSuccess = false) }.getOrElse { return null }
         val m = DURATION_REGEX.find(log) ?: return null
         val (hh, mm, ss) = m.destructured
         return (hh.toLong() * 3600 + mm.toLong() * 60) * 1000 + Math.round(ss.toDouble() * 1000)
@@ -207,7 +220,7 @@ class FFmpegRunner @Inject constructor(
     /** Reads the video stream dimensions of [input] (parsed from ffmpeg -i). */
     fun videoSizeOf(input: File): Pair<Int, Int>? {
         if (!isAvailable) return null
-        val log = runCatching { run("-hide_banner", "-i", input.absolutePath) }.getOrElse { return null }
+        val log = runCatching { run("-hide_banner", "-i", input.absolutePath, requireSuccess = false) }.getOrElse { return null }
         val m = VIDEO_SIZE_REGEX.find(log) ?: return null
         return m.groupValues[1].toInt() to m.groupValues[2].toInt()
     }
@@ -244,6 +257,7 @@ class FFmpegRunner @Inject constructor(
         args += output.absolutePath
         val log = runCatching { run(*args.toTypedArray()) }.getOrElse {
             Log.e(TAG, "trimExact failed", it)
+            output.delete()
             return null
         }
         if (!output.exists() || output.length() == 0L) {
@@ -285,6 +299,7 @@ class FFmpegRunner @Inject constructor(
             )
         }.getOrElse {
             Log.e(TAG, "sealDuration failed", it)
+            output.delete()
             return null
         }
         if (!output.exists() || output.length() == 0L) {
@@ -308,20 +323,24 @@ class FFmpegRunner @Inject constructor(
         if (!isAvailable || w.videoToUs <= w.videoFromUs || w.audioToUs <= w.audioFromUs) return null
         val output = File(input.parentFile, input.nameWithoutExtension + "_w.mp4")
         val start = secUs(w.audioFromUs)
+        // A video-only source (some sites serve no sound) has no [0:a] to cut.
+        val withAudio = hasAudio(input)
         val graph = "[0:v]trim=start=${secUs(w.videoFromUs)}:end=${secUs(w.videoToUs)}," +
-            "setpts='PTS-STARTPTS+max(0,STARTPTS-$start/TB)'[v];" +
-            "[0:a]atrim=start=$start:end=${secUs(w.audioToUs)},asetpts=PTS-STARTPTS[a]"
+            "setpts='PTS-STARTPTS+max(0,STARTPTS-$start/TB)'[v]" +
+            if (withAudio) ";[0:a]atrim=start=$start:end=${secUs(w.audioToUs)},asetpts=PTS-STARTPTS[a]" else ""
         val log = runCatching {
             run(
                 "-hide_banner", "-y", "-copyts", "-i", input.absolutePath,
-                "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+                "-filter_complex", graph, "-map", "[v]",
+                *(if (withAudio) arrayOf("-map", "[a]", "-c:a", "aac", "-b:a", "192k") else emptyArray()),
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-bf", "0",
-                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                "-pix_fmt", "yuv420p",
                 "-movflags", "+faststart",
                 output.absolutePath,
             )
         }.getOrElse {
             Log.e(TAG, "cutWindows failed", it)
+            output.delete()
             return null
         }
         if (!output.exists() || output.length() == 0L) {
@@ -334,10 +353,19 @@ class FFmpegRunner @Inject constructor(
         return output
     }
 
+    /** Whether [input] has an audio stream (from ffmpeg -i). */
+    fun hasAudio(input: File): Boolean {
+        if (!isAvailable) return false
+        val log = runCatching {
+            run("-hide_banner", "-i", input.absolutePath, requireSuccess = false)
+        }.getOrElse { return false }
+        return AUDIO_STREAM_REGEX.containsMatchIn(log)
+    }
+
     /** Frame rate of [input]'s video stream (from ffmpeg -i), or null. */
     fun frameRateOf(input: File): Float? {
         if (!isAvailable) return null
-        val log = runCatching { run("-hide_banner", "-i", input.absolutePath) }.getOrElse { return null }
+        val log = runCatching { run("-hide_banner", "-i", input.absolutePath, requireSuccess = false) }.getOrElse { return null }
         return FPS_REGEX.find(log)?.groupValues?.get(1)?.toFloatOrNull()
     }
 
@@ -390,6 +418,7 @@ class FFmpegRunner @Inject constructor(
             run(*args.toTypedArray(), durationMs = durationMs, onProgress = onProgress)
         }.getOrElse {
             Log.e(TAG, "toGif failed", it)
+            output.delete()
             return null
         }
         if (!output.exists() || output.length() == 0L) {
@@ -423,8 +452,13 @@ class FFmpegRunner @Inject constructor(
         private val CROP_REGEX = Regex("""crop=(\d+:\d+:\d+:\d+)""")
         private val TIME_REGEX = Regex("""time=(\d+):(\d+):(\d+(?:\.\d+)?)""")
         private val DURATION_REGEX = Regex("""Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)""")
+        private val AUDIO_STREAM_REGEX = Regex("""Stream #\d+:\d+.*?: Audio:""")
         private val FPS_REGEX = Regex("""Video:.*?,\s*(\d+(?:\.\d+)?) fps""")
         private val VIDEO_SIZE_REGEX = Regex("""Video:.*?\s(\d{2,5})x(\d{2,5})""")
         private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "bmp", "heic", "heif", "gif")
     }
 }
+
+/** ffmpeg ran but exited with [exitCode]; [logTail] is the end of its output. */
+class FfmpegFailedException(val exitCode: Int, logTail: String) :
+    RuntimeException("ffmpeg exited with $exitCode: $logTail")
