@@ -1,6 +1,7 @@
 package pipe.video.app
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -23,8 +24,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import pipe.video.app.data.AppUpdater
 import pipe.video.app.data.ClipStorage
 import pipe.video.app.ui.AppViewModel
 import javax.inject.Inject
@@ -33,6 +40,7 @@ import pipe.video.app.ui.navigation.PipeNavHost
 import pipe.video.app.ui.splash.SplashGate
 import pipe.video.app.ui.splash.SplashScreen
 import pipe.video.app.ui.theme.PipeVideoTheme
+import pipe.video.app.ui.update.AppUpdateDialog
 import pipe.video.app.util.extractUrl
 
 @AndroidEntryPoint
@@ -40,6 +48,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var clipStorage: ClipStorage
+
+    @Inject
+    lateinit var appUpdater: AppUpdater
 
     private val sharedUrl = MutableStateFlow<String?>(null)
 
@@ -58,6 +69,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIntent(intent)
+        watchForAppUpdates()
 
         // Sharing a link is a shortcut, not a launch: don't make the user sit
         // through the intro before their clip is analysed.
@@ -94,6 +106,8 @@ class MainActivity : AppCompatActivity() {
                         initialSharedUrl = incomingUrl,
                         onSharedUrlConsumed = { sharedUrl.value = null },
                     )
+                    // Not over the intro: the prompt waits until the app is on screen.
+                    if (!introVisible) AppUpdateDialog()
                     if (introVisible) {
                         SplashScreen(
                             versionName = BuildConfig.VERSION_NAME,
@@ -101,6 +115,31 @@ class MainActivity : AppCompatActivity() {
                             onFinished = { introVisible = false },
                         )
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Looks for a new release at launch, then every so often while the app stays
+     * on screen (AppUpdater decides whether a check is actually due), and opens the
+     * system installer once a downloaded update is ready.
+     */
+    private fun watchForAppUpdates() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    appUpdater.installRequests.collect { apk ->
+                        try {
+                            startActivity(appUpdater.installIntent(apk))
+                        } catch (e: ActivityNotFoundException) {
+                            // No package installer (locked-down device): nothing to open.
+                        }
+                    }
+                }
+                while (true) {
+                    appUpdater.checkIfDue()
+                    delay(UPDATE_POLL_MS)
                 }
             }
         }
@@ -116,5 +155,10 @@ class MainActivity : AppCompatActivity() {
         if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             extractUrl(intent.getStringExtra(Intent.EXTRA_TEXT))?.let { sharedUrl.value = it }
         }
+    }
+
+    private companion object {
+        /** How often to ask AppUpdater whether a check is due, while on screen. */
+        const val UPDATE_POLL_MS = 15L * 60 * 1000
     }
 }

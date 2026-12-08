@@ -136,4 +136,26 @@
     <string name="youtube_connected_hint">Connecté. Les vidéos réservées aux adultes sont téléchargeables.</string>
     <string name="youtube_connected">Connecté à YouTube</string>
     <string name="youtube_not_logged_in">Connecte-toi d\'abord dans la page.</string>
+    <string name="app_update_title">Mise à jour disponible</string>
+    <string name="app_update_message">pipe.video %1$s est disponible (tu as la %2$s). Téléchargement : %3$s.</string>
+    <string name="app_update_install">Mettre à jour</string>
+    <string name="app_update_later">Plus tard</string>
+    <string name="app_update_skip">Ignorer cette version</string>
+    <string name="app_update_downloading">Téléchargement de la mise à jour…</string>
+    <string name="app_update_cancel">Annuler</string>
+    <string name="app_update_hide">Masquer</string>
+    <string name="app_update_failed_title">Échec de la mise à jour</string>
+    <string name="app_update_retry">Réessayer</string>
+    <string name="app_update_close">Fermer</string>
+    <string name="app_update_error_corrupt">Le téléchargement est endommagé. Réessaie.</string>
+    <string name="app_update_error_wrong_app">Le fichier téléchargé n\'est pas une version plus récente de pipe.video : il n\'a pas été installé.</string>
+    <string name="app_update_error_network">Impossible de joindre GitHub. Vérifie ta connexion et réessaie.</string>
+    <string name="settings_section_app">Application</string>
+    <string name="settings_app_version">Version %1$s (build %2$s)</string>
+    <string name="settings_app_update_auto">Rechercher les mises à jour automatiquement</string>
+    <string name="settings_app_update_hint">Cherche une nouvelle version au lancement et toutes les quelques heures. Les builds nightly ne sont jamais proposés.</string>
+    <string name="settings_app_update_check">Rechercher une mise à jour</string>
+    <string name="settings_app_update_up_to_date">pipe.video est à jour.</string>
+    <string name="settings_app_update_to">Mettre à jour vers la %1$s</string>
+    <string name="settings_app_update_dev_build">Les builds de développement ne se mettent pas à jour seuls : installe une version publiée pour recevoir les mises à jour.</string>
 </resources>

@@ -120,4 +120,26 @@
     <string name="youtube_connected_hint">تم تسجيل الدخول. الفيديوهات المقيّدة بالعمر قابلة للتنزيل.</string>
     <string name="youtube_connected">تم تسجيل الدخول إلى يوتيوب</string>
     <string name="youtube_not_logged_in">سجّل الدخول في الصفحة أولاً.</string>
+    <string name="app_update_title">يتوفر تحديث</string>
+    <string name="app_update_message">يتوفر pipe.video %1$s (لديك %2$s). حجم التنزيل: %3$s.</string>
+    <string name="app_update_install">تحديث</string>
+    <string name="app_update_later">لاحقًا</string>
+    <string name="app_update_skip">تخطي هذا الإصدار</string>
+    <string name="app_update_downloading">جارٍ تنزيل التحديث…</string>
+    <string name="app_update_cancel">إلغاء</string>
+    <string name="app_update_hide">إخفاء</string>
+    <string name="app_update_failed_title">فشل التحديث</string>
+    <string name="app_update_retry">إعادة المحاولة</string>
+    <string name="app_update_close">إغلاق</string>
+    <string name="app_update_error_corrupt">الملف الذي تم تنزيله تالف. حاول مرة أخرى.</string>
+    <string name="app_update_error_wrong_app">الملف الذي تم تنزيله ليس إصدارًا أحدث من pipe.video، لذا لم يتم تثبيته.</string>
+    <string name="app_update_error_network">تعذّر الوصول إلى GitHub. تحقق من اتصالك وحاول مرة أخرى.</string>
+    <string name="settings_section_app">التطبيق</string>
+    <string name="settings_app_version">الإصدار %1$s (البناء %2$s)</string>
+    <string name="settings_app_update_auto">البحث عن التحديثات تلقائيًا</string>
+    <string name="settings_app_update_hint">يبحث عن إصدار جديد عند التشغيل وكل بضع ساعات. لا تُعرض إصدارات nightly أبدًا.</string>
+    <string name="settings_app_update_check">البحث عن تحديثات</string>
+    <string name="settings_app_update_up_to_date">pipe.video محدّث.</string>
+    <string name="settings_app_update_to">التحديث إلى %1$s</string>
+    <string name="settings_app_update_dev_build">إصدارات التطوير لا تُحدّث نفسها: ثبّت إصدارًا منشورًا لتلقي التحديثات.</string>
 </resources>

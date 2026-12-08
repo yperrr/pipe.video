@@ -131,4 +131,26 @@
     <string name="youtube_connected_hint">Accesso effettuato. I video con restrizioni di età sono scaricabili.</string>
     <string name="youtube_connected">Accesso a YouTube effettuato</string>
     <string name="youtube_not_logged_in">Accedi prima nella pagina.</string>
+    <string name="app_update_title">Aggiornamento disponibile</string>
+    <string name="app_update_message">pipe.video %1$s è disponibile (hai la %2$s). Download: %3$s.</string>
+    <string name="app_update_install">Aggiorna</string>
+    <string name="app_update_later">Più tardi</string>
+    <string name="app_update_skip">Salta questa versione</string>
+    <string name="app_update_downloading">Download dell\'aggiornamento…</string>
+    <string name="app_update_cancel">Annulla</string>
+    <string name="app_update_hide">Nascondi</string>
+    <string name="app_update_failed_title">Aggiornamento non riuscito</string>
+    <string name="app_update_retry">Riprova</string>
+    <string name="app_update_close">Chiudi</string>
+    <string name="app_update_error_corrupt">Il download è danneggiato. Riprova.</string>
+    <string name="app_update_error_wrong_app">Il file scaricato non è una versione più recente di pipe.video, quindi non è stato installato.</string>
+    <string name="app_update_error_network">Impossibile raggiungere GitHub. Controlla la connessione e riprova.</string>
+    <string name="settings_section_app">App</string>
+    <string name="settings_app_version">Versione %1$s (build %2$s)</string>
+    <string name="settings_app_update_auto">Cerca aggiornamenti automaticamente</string>
+    <string name="settings_app_update_hint">Cerca una nuova versione all\'avvio e ogni qualche ora. Le build nightly non vengono mai proposte.</string>
+    <string name="settings_app_update_check">Cerca aggiornamenti</string>
+    <string name="settings_app_update_up_to_date">pipe.video è aggiornato.</string>
+    <string name="settings_app_update_to">Aggiorna alla %1$s</string>
+    <string name="settings_app_update_dev_build">Le build di sviluppo non si aggiornano da sole: installa una versione pubblicata per ricevere gli aggiornamenti.</string>
 </resources>

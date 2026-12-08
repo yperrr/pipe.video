@@ -120,4 +120,26 @@
     <string name="youtube_connected_hint">ログイン済み。年齢制限付き動画をダウンロードできます。</string>
     <string name="youtube_connected">YouTube にログインしました</string>
     <string name="youtube_not_logged_in">先にページでログインしてください。</string>
+    <string name="app_update_title">アップデートがあります</string>
+    <string name="app_update_message">pipe.video %1$s が利用可能です(現在 %2$s)。ダウンロード: %3$s。</string>
+    <string name="app_update_install">アップデート</string>
+    <string name="app_update_later">後で</string>
+    <string name="app_update_skip">このバージョンをスキップ</string>
+    <string name="app_update_downloading">アップデートをダウンロード中…</string>
+    <string name="app_update_cancel">キャンセル</string>
+    <string name="app_update_hide">隠す</string>
+    <string name="app_update_failed_title">アップデートに失敗しました</string>
+    <string name="app_update_retry">再試行</string>
+    <string name="app_update_close">閉じる</string>
+    <string name="app_update_error_corrupt">ダウンロードが破損しています。もう一度お試しください。</string>
+    <string name="app_update_error_wrong_app">ダウンロードしたファイルは新しい pipe.video ではないため、インストールしませんでした。</string>
+    <string name="app_update_error_network">GitHub に接続できません。接続を確認してもう一度お試しください。</string>
+    <string name="settings_section_app">アプリ</string>
+    <string name="settings_app_version">バージョン %1$s(ビルド %2$s)</string>
+    <string name="settings_app_update_auto">アップデートを自動で確認</string>
+    <string name="settings_app_update_hint">起動時と数時間ごとに新しいリリースを確認します。nightly ビルドは提案されません。</string>
+    <string name="settings_app_update_check">アップデートを確認</string>
+    <string name="settings_app_update_up_to_date">pipe.video は最新です。</string>
+    <string name="settings_app_update_to">%1$s にアップデート</string>
+    <string name="settings_app_update_dev_build">開発ビルドは自動更新されません。アップデートを受け取るには公開版をインストールしてください。</string>
 </resources>

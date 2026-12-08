@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -31,6 +32,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
@@ -61,11 +63,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import pipe.video.app.BuildConfig
 import pipe.video.app.R
+import pipe.video.app.data.AppUpdateState
 import pipe.video.app.data.CookieService
 import pipe.video.app.data.DEFAULT_YOUTUBE_CLIENTS
 import pipe.video.app.data.UpdateChannel
 import pipe.video.app.domain.OutputFormat
+import pipe.video.app.ui.update.AppUpdateViewModel
+import java.text.NumberFormat
 
 private const val KOFI_URL = "https://ko-fi.com/sabata"
 
@@ -92,6 +98,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenLogin: (CookieService) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    appUpdateViewModel: AppUpdateViewModel = hiltViewModel(),
 ) {
     val settings by viewModel.settings.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
@@ -172,6 +179,14 @@ fun SettingsScreen(
                     connectedHintRes = R.string.instagram_connected_hint,
                     onSignIn = onOpenLogin,
                     onSignOut = viewModel::disconnect,
+                )
+            }
+
+            SettingsSection(R.string.settings_section_app, Icons.Filled.NewReleases) {
+                AppUpdateSection(
+                    viewModel = appUpdateViewModel,
+                    autoCheck = settings.appUpdateCheck,
+                    onAutoCheckChange = viewModel::setAppUpdateCheck,
                 )
             }
 
@@ -260,6 +275,96 @@ fun SettingsScreen(
                     .clickable { uriHandler.openUri(KOFI_URL) }
                     .padding(vertical = 8.dp),
             )
+        }
+    }
+}
+
+/** Installed version, the automatic-check switch and a manual check / install button. */
+@Composable
+private fun ColumnScope.AppUpdateSection(
+    viewModel: AppUpdateViewModel,
+    autoCheck: Boolean,
+    onAutoCheckChange: (Boolean) -> Unit,
+) {
+    val state by viewModel.state.collectAsState()
+    Text(
+        stringResource(R.string.settings_app_version, BuildConfig.VERSION_NAME, BuildConfig.BUILD_NUMBER),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (!viewModel.supported) {
+        Text(
+            stringResource(R.string.settings_app_update_dev_build),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    SwitchRow(
+        label = stringResource(R.string.settings_app_update_auto),
+        checked = autoCheck,
+        onCheckedChange = onAutoCheckChange,
+    )
+    Text(
+        stringResource(R.string.settings_app_update_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    when (val s = state) {
+        is AppUpdateState.Available -> OutlinedButton(onClick = {
+            viewModel.showPrompt()
+            viewModel.startDownload()
+        }) {
+            Text(stringResource(R.string.settings_app_update_to, s.release.version))
+        }
+
+        is AppUpdateState.Downloading -> {
+            Text(
+                stringResource(R.string.app_update_downloading),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (s.fraction < 0f) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.fillMaxWidth())
+                Text(
+                    NumberFormat.getPercentInstance().format(s.fraction),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            OutlinedButton(onClick = viewModel::cancelDownload) {
+                Text(stringResource(R.string.app_update_cancel))
+            }
+        }
+
+        is AppUpdateState.ReadyToInstall -> OutlinedButton(onClick = viewModel::requestInstall) {
+            Text(stringResource(R.string.settings_app_update_to, s.release.version))
+        }
+
+        else -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    onClick = viewModel::checkNow,
+                    enabled = s !is AppUpdateState.Checking,
+                ) {
+                    Text(stringResource(R.string.settings_app_update_check))
+                }
+                if (s is AppUpdateState.Checking) {
+                    Spacer(Modifier.width(12.dp))
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                }
+            }
+            when (s) {
+                is AppUpdateState.UpToDate -> Text(
+                    stringResource(R.string.settings_app_update_up_to_date),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                is AppUpdateState.Failed -> Text(
+                    s.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                else -> Unit
+            }
         }
     }
 }

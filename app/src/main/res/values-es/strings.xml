@@ -131,4 +131,26 @@
     <string name="youtube_connected_hint">Sesión iniciada. Los vídeos con restricción de edad se pueden descargar.</string>
     <string name="youtube_connected">Sesión iniciada en YouTube</string>
     <string name="youtube_not_logged_in">Inicia sesión en la página primero.</string>
+    <string name="app_update_title">Actualización disponible</string>
+    <string name="app_update_message">pipe.video %1$s está disponible (tienes la %2$s). Descarga: %3$s.</string>
+    <string name="app_update_install">Actualizar</string>
+    <string name="app_update_later">Más tarde</string>
+    <string name="app_update_skip">Omitir esta versión</string>
+    <string name="app_update_downloading">Descargando la actualización…</string>
+    <string name="app_update_cancel">Cancelar</string>
+    <string name="app_update_hide">Ocultar</string>
+    <string name="app_update_failed_title">Error al actualizar</string>
+    <string name="app_update_retry">Reintentar</string>
+    <string name="app_update_close">Cerrar</string>
+    <string name="app_update_error_corrupt">La descarga está dañada. Inténtalo de nuevo.</string>
+    <string name="app_update_error_wrong_app">El archivo descargado no es una versión más reciente de pipe.video, así que no se instaló.</string>
+    <string name="app_update_error_network">No se pudo conectar con GitHub. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="settings_section_app">Aplicación</string>
+    <string name="settings_app_version">Versión %1$s (compilación %2$s)</string>
+    <string name="settings_app_update_auto">Buscar actualizaciones automáticamente</string>
+    <string name="settings_app_update_hint">Busca una nueva versión al iniciar y cada pocas horas. Nunca se ofrecen las versiones nightly.</string>
+    <string name="settings_app_update_check">Buscar actualizaciones</string>
+    <string name="settings_app_update_up_to_date">pipe.video está actualizado.</string>
+    <string name="settings_app_update_to">Actualizar a %1$s</string>
+    <string name="settings_app_update_dev_build">Las versiones de desarrollo no se actualizan solas: instala una versión publicada para recibir actualizaciones.</string>
 </resources>

@@ -152,4 +152,26 @@
     <string name="youtube_connected_hint">Signed in. Age-restricted videos are downloadable.</string>
     <string name="youtube_connected">Signed in to YouTube</string>
     <string name="youtube_not_logged_in">Sign in on the page first.</string>
+    <string name="app_update_title">Update available</string>
+    <string name="app_update_message">pipe.video %1$s is available (you have %2$s). Download: %3$s.</string>
+    <string name="app_update_install">Update</string>
+    <string name="app_update_later">Later</string>
+    <string name="app_update_skip">Skip this version</string>
+    <string name="app_update_downloading">Downloading the update…</string>
+    <string name="app_update_cancel">Cancel</string>
+    <string name="app_update_hide">Hide</string>
+    <string name="app_update_failed_title">Update failed</string>
+    <string name="app_update_retry">Retry</string>
+    <string name="app_update_close">Close</string>
+    <string name="app_update_error_corrupt">The download is damaged. Try again.</string>
+    <string name="app_update_error_wrong_app">The downloaded file is not a newer pipe.video, so it was not installed.</string>
+    <string name="app_update_error_network">Could not reach GitHub. Check your connection and try again.</string>
+    <string name="settings_section_app">App</string>
+    <string name="settings_app_version">Version %1$s (build %2$s)</string>
+    <string name="settings_app_update_auto">Check for updates automatically</string>
+    <string name="settings_app_update_hint">Looks for a new release at launch and every few hours. Nightly builds are never offered.</string>
+    <string name="settings_app_update_check">Check for updates</string>
+    <string name="settings_app_update_up_to_date">pipe.video is up to date.</string>
+    <string name="settings_app_update_to">Update to %1$s</string>
+    <string name="settings_app_update_dev_build">Development builds don\'t update themselves: install a release to get updates.</string>
 </resources>
