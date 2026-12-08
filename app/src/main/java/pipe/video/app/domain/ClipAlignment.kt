@@ -45,9 +45,9 @@ object ClipAlignment {
      * mis-placed clip is worse than a slightly padded one, and the shift was
      * systematic rather than occasional.
      *
-     * `--force-keyframes-at-cuts` makes yt-dlp re-encode at the section start, so
-     * the segment already begins where it was asked to. Nothing has to be dropped,
-     * and nothing is guessed.
+     * The section is a stream copy whose MP4 edit list discards the lead-in from
+     * the preceding keyframe, so the segment already *presents* from where it was
+     * asked to. Nothing has to be dropped by hand, and nothing is guessed.
      */
     const val CUT_START_MS = 0L
 

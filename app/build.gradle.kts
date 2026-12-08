@@ -170,6 +170,8 @@ dependencies {
 
     implementation(libs.youtubedl.library)
     implementation(libs.youtubedl.ffmpeg)
+    // Already on the runtime classpath through youtubedl-android.
+    compileOnly(libs.jackson.databind)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
