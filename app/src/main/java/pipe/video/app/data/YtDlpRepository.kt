@@ -189,7 +189,7 @@ class YtDlpRepository @Inject constructor(
         } catch (e: Exception) {
             throw YoutubeDLException("Unable to parse video information", e)
         } ?: throw YoutubeDLException("Failed to fetch video information")
-        infoCache.store(url, json)
+        if (!infoCache.store(url, json)) Log.w(TAG, "fetchInfo: could not cache the extraction")
         val isMusic = url.contains("music.youtube.com", ignoreCase = true) ||
             info.categories?.any { it.equals("Music", ignoreCase = true) } == true
         // Auto-generated "art tracks" (still image + audio) are uploaded by
@@ -300,7 +300,13 @@ class YtDlpRepository @Inject constructor(
                 // Replayed stream URLs can expire or be refused; extract afresh once
                 // rather than failing an export that would otherwise succeed.
                 if (cachedInfo == null) throw e
-                Log.w(TAG, "process: replayed info failed, extracting again", e)
+                // yt-dlp's diagnostics can carry signed media URLs: no throwable
+                // in release logs.
+                if (BuildConfig.DEBUG) {
+                    Log.w(TAG, "process: replayed info failed, extracting again", e)
+                } else {
+                    Log.w(TAG, "process: replayed info failed, extracting again")
+                }
                 infoCache.forget(sourceUrl)
                 clipStorage.clipsDir.listFiles()
                     ?.filter { it.name.startsWith(baseName) }
@@ -308,7 +314,12 @@ class YtDlpRepository @Inject constructor(
                 request = buildRequest(reuseInfo = null)
                 request.applyYoutubeArgs(sourceUrl)
                 cookieFile?.let { request.addOption("--cookies", it.absolutePath) }
+                // Keep this fresh extraction for the next export of the video.
+                request.addOption("--write-info-json")
                 YoutubeDL.getInstance().execute(request, processId, onProgress)
+                val written = File(clipStorage.clipsDir, "$baseName.info.json")
+                runCatching { if (written.isFile) infoCache.store(sourceUrl, written.readText()) }
+                written.delete()
             }
             val elapsed = System.currentTimeMillis() - startedAt
             val produced = clipStorage.findProduced(baseName)
@@ -499,29 +510,37 @@ class YtDlpRepository @Inject constructor(
             mkdirs()
             listFiles()?.forEach { it.delete() }
         }
-        val request = YoutubeDLRequest(url).apply {
-            addOption("--skip-download")
-            addOption("--write-subs")
-            addOption("--write-auto-subs")
-            addOption("--sub-langs", "fr.*,en.*")
-            addOption("--sub-format", "vtt/srt/best")
-            addOption("--no-playlist")
-            addOption("-o", "${dir.absolutePath}/subs.%(ext)s")
-            // Subtitle track URLs are in the editor's extraction too.
-            infoCache.fresh(url)?.let { addOption("--load-info-json", it.absolutePath) }
-        }
-        request.applyYoutubeArgs(url)
-        val cookieFile = request.applyCookies()
-        try {
-            runCatching { YoutubeDL.getInstance().execute(request) }
-                .onFailure { Log.e(TAG, "subtitle fetch failed", it) }
-        } finally {
-            cookies.shred(cookieFile)
-        }
-        val subFile = dir.listFiles()
+        fun findSubFile(): File? = dir.listFiles()
             ?.filter { it.extension.lowercase() in setOf("vtt", "srt") }
             ?.minByOrNull { if (it.name.contains(".fr")) 0 else 1 } // prefer French
-            ?: return@withContext null
+
+        suspend fun fetch(reuseInfo: File?) {
+            val request = YoutubeDLRequest(url).apply {
+                addOption("--skip-download")
+                addOption("--write-subs")
+                addOption("--write-auto-subs")
+                addOption("--sub-langs", "fr.*,en.*")
+                addOption("--sub-format", "vtt/srt/best")
+                addOption("--no-playlist")
+                addOption("-o", "${dir.absolutePath}/subs.%(ext)s")
+                // Subtitle track URLs are in the editor's extraction too.
+                reuseInfo?.let { addOption("--load-info-json", it.absolutePath) }
+            }
+            request.applyYoutubeArgs(url)
+            val cookieFile = request.applyCookies()
+            try {
+                runCatching { YoutubeDL.getInstance().execute(request) }
+                    .onFailure { Log.e(TAG, "subtitle fetch failed (${it.javaClass.simpleName})") }
+            } finally {
+                cookies.shred(cookieFile)
+            }
+        }
+
+        val cached = infoCache.fresh(url)
+        fetch(cached)
+        // A replay can be refused (expired URLs) where a fresh extraction works.
+        if (findSubFile() == null && cached != null) fetch(reuseInfo = null)
+        val subFile = findSubFile() ?: return@withContext null
         Log.i(TAG, "subtitles file: ${subFile.name} (${subFile.length()} bytes)")
         parseSubtitlesInRange(subFile.readText(), range)
     }

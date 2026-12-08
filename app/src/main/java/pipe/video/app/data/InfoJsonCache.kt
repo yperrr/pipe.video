@@ -19,21 +19,48 @@ class InfoJsonCache(
     private val ttlMs: Long = DEFAULT_TTL_MS,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    fun store(url: String, json: String) {
+    /**
+     * Saves [json] for [url]. Best effort: a cache that cannot be written (full
+     * storage) costs a later re-extraction, never the extraction just done, so
+     * failures are reported as false rather than thrown.
+     *
+     * The file is written beside its final name and renamed over it, so a replay
+     * reading the previous version never sees a half-written one; entries past
+     * their lifetime are dropped, other live ones are left alone.
+     */
+    @Synchronized
+    fun store(url: String, json: String): Boolean = runCatching {
         dir.mkdirs()
-        dir.listFiles()?.forEach { it.delete() }
-        fileFor(url).writeText(json)
-    }
+        val target = fileFor(url)
+        val temp = File(dir, target.name + ".tmp")
+        temp.writeText(json)
+        if (!temp.renameTo(target)) {
+            target.delete()
+            check(temp.renameTo(target)) { "could not move ${temp.name} into place" }
+        }
+        dir.listFiles()
+            ?.filter { it != target && !isFresh(it) }
+            ?.forEach { it.delete() }
+        true
+    }.getOrDefault(false)
 
     /** The cached JSON for [url] if there is one young enough to replay, else null. */
-    fun fresh(url: String): File? {
-        val file = fileFor(url)
-        if (!file.isFile || file.length() == 0L) return null
-        return if (clock() - file.lastModified() <= ttlMs) file else null
-    }
+    @Synchronized
+    fun fresh(url: String): File? = fileFor(url).takeIf { isFresh(it) }
 
+    @Synchronized
     fun forget(url: String) {
         fileFor(url).delete()
+    }
+
+    /**
+     * Within its lifetime, and not from the future: a clock moved back after the
+     * write would otherwise make an old entry look young forever.
+     */
+    private fun isFresh(file: File): Boolean {
+        if (!file.isFile || file.length() == 0L || file.name.endsWith(".tmp")) return false
+        val age = clock() - file.lastModified()
+        return age in 0..ttlMs
     }
 
     private fun fileFor(url: String): File {
