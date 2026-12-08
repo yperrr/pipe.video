@@ -7,7 +7,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -97,7 +99,13 @@ fun ServiceLoginScreen(
         },
     ) { innerPadding ->
         AndroidView(
-            modifier = Modifier.padding(innerPadding).fillMaxSize(),
+            // adjustResize under edge-to-edge doesn't shrink the window, so the
+            // WebView must be sized above the keyboard to keep login fields visible.
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
+                .fillMaxSize(),
             factory = { ctx ->
                 CookieManager.getInstance().setAcceptCookie(true)
                 WebView(ctx).apply {
