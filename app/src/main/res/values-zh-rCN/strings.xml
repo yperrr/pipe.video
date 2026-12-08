@@ -120,4 +120,27 @@
     <string name="youtube_hint">登录后即可下载有年龄限制的视频，并通过机器人验证。</string>
     <string name="youtube_connected">已登录 YouTube</string>
     <string name="youtube_not_logged_in">请先在页面中登录。</string>
+    <string name="app_update_title">有可用更新</string>
+    <string name="app_update_message">pipe.video %1$s 已发布(当前为 %2$s)。下载大小:%3$s。</string>
+    <string name="app_update_install">更新</string>
+    <string name="app_update_later">稍后</string>
+    <string name="app_update_skip">跳过此版本</string>
+    <string name="app_update_downloading">正在下载更新…</string>
+    <string name="app_update_cancel">取消</string>
+    <string name="app_update_hide">隐藏</string>
+    <string name="app_update_failed_title">更新失败</string>
+    <string name="app_update_retry">重试</string>
+    <string name="app_update_close">关闭</string>
+    <string name="app_update_error_corrupt">下载的文件已损坏,请重试。</string>
+    <string name="app_update_error_wrong_app">下载的文件不是更新版本的 pipe.video,因此未安装。</string>
+    <string name="app_update_error_no_apk">版本 %1$s 已发布,但暂无可安装的 APK。请稍后重试。</string>
+    <string name="app_update_error_network">无法连接 GitHub。请检查网络连接后重试。</string>
+    <string name="settings_section_app">应用</string>
+    <string name="settings_app_version">版本 %1$s(构建 %2$s)</string>
+    <string name="settings_app_update_auto">自动检查更新</string>
+    <string name="settings_app_update_hint">在启动时及每隔几小时检查新版本。不会推送 nightly 构建。</string>
+    <string name="settings_app_update_check">检查更新</string>
+    <string name="settings_app_update_up_to_date">pipe.video 已是最新版本。</string>
+    <string name="settings_app_update_to">更新到 %1$s</string>
+    <string name="settings_app_update_dev_build">开发构建不会自动更新:请安装正式发布的版本以获取更新。</string>
 </resources>

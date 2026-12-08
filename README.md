@@ -43,6 +43,8 @@ fetched and processed by a bundled `yt-dlp` and `ffmpeg`.
 - **Share and forget.** Native Android share sheet, with an optional *delete after
   sharing* so clips don't pile up.
 - **Built for foldables.** Single pane folded, dual pane unfolded, hinge-aware layout.
+- **Updates itself.** Checks GitHub for a new release at launch and every few hours,
+  then downloads and installs it in two taps. Nightly builds are never offered.
 
 ## How it works
 
@@ -130,6 +132,15 @@ keyPassword=…
 Without it, release builds fall back to the debug key — fine for personal installs,
 not for distribution.
 
+Installed apps pick the release up on their own: they ask
+`api.github.com/repos/yperrr/pipe.video/releases/latest` (which skips drafts and
+pre-releases such as `nightly`), compare its tag with their `versionName`, and offer
+the attached `.apk`. The download is checked against the SHA-256 GitHub publishes for
+the asset, and Android refuses it unless it is signed with the installed app's key —
+so every release must keep the same signing key, and bump `versionCode` (the script
+does). Only release-key builds check: debug builds, and release builds that fell back
+to the debug key, could not install the published APK anyway.
+
 ## Tech stack
 
 | Area | Choice |
@@ -152,7 +163,9 @@ app/src/main/java/pipe/video/app/
 ## Privacy
 
 pipe.video has no backend and no analytics. Links, media and settings never leave the
-device except through the share sheet, at your explicit request. Instagram cookies —
+device except through the share sheet, at your explicit request. The update check asks
+GitHub's public API for the latest release, sending only the app's version in its
+`User-Agent`; it can be turned off in the settings. Instagram cookies —
 the only sensitive data the app stores — are encrypted with a non-exportable Android
 Keystore key and excluded from backups.
 

@@ -131,4 +131,27 @@
     <string name="youtube_connected_hint">Выполнен вход. Видео с возрастным ограничением доступны для скачивания.</string>
     <string name="youtube_connected">Выполнен вход в YouTube</string>
     <string name="youtube_not_logged_in">Сначала войдите на странице.</string>
+    <string name="app_update_title">Доступно обновление</string>
+    <string name="app_update_message">Доступна версия pipe.video %1$s (у вас %2$s). Загрузка: %3$s.</string>
+    <string name="app_update_install">Обновить</string>
+    <string name="app_update_later">Позже</string>
+    <string name="app_update_skip">Пропустить эту версию</string>
+    <string name="app_update_downloading">Загрузка обновления…</string>
+    <string name="app_update_cancel">Отмена</string>
+    <string name="app_update_hide">Скрыть</string>
+    <string name="app_update_failed_title">Не удалось обновить</string>
+    <string name="app_update_retry">Повторить</string>
+    <string name="app_update_close">Закрыть</string>
+    <string name="app_update_error_corrupt">Загруженный файл повреждён. Попробуйте ещё раз.</string>
+    <string name="app_update_error_wrong_app">Загруженный файл не является более новой версией pipe.video, поэтому он не установлен.</string>
+    <string name="app_update_error_no_apk">Версия %1$s вышла, но установочного APK пока нет. Попробуйте позже.</string>
+    <string name="app_update_error_network">Не удалось связаться с GitHub. Проверьте подключение и попробуйте ещё раз.</string>
+    <string name="settings_section_app">Приложение</string>
+    <string name="settings_app_version">Версия %1$s (сборка %2$s)</string>
+    <string name="settings_app_update_auto">Проверять обновления автоматически</string>
+    <string name="settings_app_update_hint">Ищет новую версию при запуске и каждые несколько часов. Ночные сборки не предлагаются.</string>
+    <string name="settings_app_update_check">Проверить обновления</string>
+    <string name="settings_app_update_up_to_date">У вас последняя версия pipe.video.</string>
+    <string name="settings_app_update_to">Обновить до %1$s</string>
+    <string name="settings_app_update_dev_build">Сборки для разработки не обновляются сами: установите опубликованную версию, чтобы получать обновления.</string>
 </resources>

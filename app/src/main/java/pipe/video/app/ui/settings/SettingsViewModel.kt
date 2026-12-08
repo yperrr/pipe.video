@@ -81,6 +81,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setAppUpdateCheck(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setAppUpdateCheck(enabled) }
+    }
+
     fun updateBinary() {
         _updateState.value = UpdateState.Running
         viewModelScope.launch {

@@ -51,6 +51,8 @@ android {
                 ?: (versionCode ?: 1).toString()
             ).padStart(5, '0')
         buildConfigField("String", "BUILD_NUMBER", "\"$buildNumber\"")
+        // Whether the app looks for new GitHub releases; see the release build type.
+        buildConfigField("boolean", "OTA_UPDATES", "false")
 
         // Assembly tests (src/androidTest) drive the real bundled ffmpeg, so
         // they only mean anything on a device - there is no desktop ffmpeg here.
@@ -98,8 +100,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.findByName("release")
-                ?: signingConfigs.getByName("debug")
+            val releaseSigning = signingConfigs.findByName("release")
+            signingConfig = releaseSigning ?: signingConfigs.getByName("debug")
+            // Published APKs carry the release key; Android refuses them over an
+            // app signed with any other, so only release-signed builds update.
+            buildConfigField("boolean", "OTA_UPDATES", (releaseSigning != null).toString())
         }
     }
 

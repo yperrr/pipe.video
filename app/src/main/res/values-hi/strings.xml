@@ -120,4 +120,27 @@
     <string name="youtube_connected_hint">साइन इन किया गया। आयु-प्रतिबंधित वीडियो डाउनलोड किए जा सकते हैं।</string>
     <string name="youtube_connected">YouTube में साइन इन किया गया</string>
     <string name="youtube_not_logged_in">पहले पेज पर साइन इन करें।</string>
+    <string name="app_update_title">अपडेट उपलब्ध है</string>
+    <string name="app_update_message">pipe.video %1$s उपलब्ध है (आपके पास %2$s है)। डाउनलोड: %3$s।</string>
+    <string name="app_update_install">अपडेट करें</string>
+    <string name="app_update_later">बाद में</string>
+    <string name="app_update_skip">यह संस्करण छोड़ें</string>
+    <string name="app_update_downloading">अपडेट डाउनलोड हो रहा है…</string>
+    <string name="app_update_cancel">रद्द करें</string>
+    <string name="app_update_hide">छिपाएं</string>
+    <string name="app_update_failed_title">अपडेट विफल रहा</string>
+    <string name="app_update_retry">फिर से कोशिश करें</string>
+    <string name="app_update_close">बंद करें</string>
+    <string name="app_update_error_corrupt">डाउनलोड खराब है। फिर से कोशिश करें।</string>
+    <string name="app_update_error_wrong_app">डाउनलोड की गई फ़ाइल pipe.video का नया संस्करण नहीं है, इसलिए इसे इंस्टॉल नहीं किया गया।</string>
+    <string name="app_update_error_no_apk">संस्करण %1$s जारी हो गया है, लेकिन अभी इंस्टॉल करने योग्य APK नहीं है। बाद में फिर से कोशिश करें।</string>
+    <string name="app_update_error_network">GitHub से कनेक्ट नहीं हो सका। अपना कनेक्शन जांचें और फिर से कोशिश करें।</string>
+    <string name="settings_section_app">ऐप</string>
+    <string name="settings_app_version">संस्करण %1$s (बिल्ड %2$s)</string>
+    <string name="settings_app_update_auto">अपडेट अपने आप जांचें</string>
+    <string name="settings_app_update_hint">ऐप खुलने पर और हर कुछ घंटों में नया संस्करण खोजता है। Nightly बिल्ड कभी नहीं दिए जाते।</string>
+    <string name="settings_app_update_check">अपडेट जांचें</string>
+    <string name="settings_app_update_up_to_date">pipe.video अप टू डेट है।</string>
+    <string name="settings_app_update_to">%1$s पर अपडेट करें</string>
+    <string name="settings_app_update_dev_build">डेवलपमेंट बिल्ड अपने आप अपडेट नहीं होते: अपडेट पाने के लिए प्रकाशित संस्करण इंस्टॉल करें।</string>
 </resources>

@@ -3,10 +3,12 @@ package pipe.video.app.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import pipe.video.app.domain.OutputFormat
 import javax.inject.Inject
@@ -36,6 +38,8 @@ data class Settings(
     val scrollTitle: Boolean = false,
     val youtubeClients: String = DEFAULT_YOUTUBE_CLIENTS,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
+    /** Look for a new pipe.video release at launch and periodically. */
+    val appUpdateCheck: Boolean = true,
 )
 
 @Singleton
@@ -48,6 +52,9 @@ class SettingsRepository @Inject constructor(
     private val keyScrollTitle = booleanPreferencesKey("scroll_title")
     private val keyYoutubeClients = stringPreferencesKey("youtube_clients")
     private val keyUpdateChannel = stringPreferencesKey("update_channel")
+    private val keyAppUpdateCheck = booleanPreferencesKey("app_update_check")
+    private val keyAppUpdateLastCheck = longPreferencesKey("app_update_last_check")
+    private val keyAppUpdateSkipped = stringPreferencesKey("app_update_skipped")
 
     val settings: Flow<Settings> = context.dataStore.data.map { prefs ->
         Settings(
@@ -60,6 +67,7 @@ class SettingsRepository @Inject constructor(
             updateChannel = prefs[keyUpdateChannel]
                 ?.let { runCatching { UpdateChannel.valueOf(it) }.getOrNull() }
                 ?: UpdateChannel.STABLE,
+            appUpdateCheck = prefs[keyAppUpdateCheck] ?: true,
         )
     }
 
@@ -85,5 +93,23 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setUpdateChannel(channel: UpdateChannel) {
         context.dataStore.edit { it[keyUpdateChannel] = channel.name }
+    }
+
+    suspend fun setAppUpdateCheck(enabled: Boolean) {
+        context.dataStore.edit { it[keyAppUpdateCheck] = enabled }
+    }
+
+    /** When the last automatic release check ran (epoch ms), 0 if never. */
+    suspend fun appUpdateLastCheck(): Long = context.dataStore.data.first()[keyAppUpdateLastCheck] ?: 0L
+
+    suspend fun setAppUpdateLastCheck(epochMs: Long) {
+        context.dataStore.edit { it[keyAppUpdateLastCheck] = epochMs }
+    }
+
+    /** The release tag the user chose to skip: it is not offered again on its own. */
+    suspend fun skippedAppVersion(): String? = context.dataStore.data.first()[keyAppUpdateSkipped]
+
+    suspend fun setSkippedAppVersion(tag: String) {
+        context.dataStore.edit { it[keyAppUpdateSkipped] = tag }
     }
 }

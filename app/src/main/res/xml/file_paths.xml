@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- Only the produced clips are ever shared. Deliberately NOT exposing the
-         cache dir: it holds the transiently decrypted cookies and subtitle files. -->
+    <!-- The produced clips, for sharing. -->
     <external-files-path name="clips" path="clips/" />
+    <!-- A downloaded release APK, for the system installer (see AppUpdater).
+         Only this subfolder: the rest of the cache dir holds the transiently
+         decrypted cookies and subtitle files and must never be exposed. -->
+    <cache-path name="updates" path="updates/" />
 </paths>
