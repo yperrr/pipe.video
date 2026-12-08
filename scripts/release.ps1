@@ -59,7 +59,10 @@ Use-Jdk $JdkHome
 
 # --- Version handling --------------------------------------------------------
 $gradleFile = Join-Path $repoRoot 'app/build.gradle.kts'
-$gradleText = Get-Content $gradleFile -Raw
+# Read as UTF-8 explicitly: PowerShell 5.1's Get-Content decodes a BOM-less file
+# with the ANSI code page, so every release re-encoded the non-ASCII characters
+# in the file's comments into mojibake when it wrote the file back.
+$gradleText = [System.IO.File]::ReadAllText($gradleFile, [System.Text.Encoding]::UTF8)
 
 if ($Version) {
     if ($Version -notmatch '^\d+\.\d+\.\d+$') { Fail "Version must look like 1.2.3 (got '$Version')." }

@@ -70,7 +70,7 @@ android {
         if (storePath != null && keystorePassword != null) {
             create("release") {
                 // The signing key belongs outside the repo, so storeFile is usually
-                // "~/..." 遯ｶ繝ｻexpanded here because Project.file() would take the
+                // "~/..." — expanded here because Project.file() would take the
                 // tilde literally. Absolute and repo-relative paths still work.
                 storeFile = if (storePath.startsWith("~/")) {
                     File(System.getProperty("user.home"), storePath.removePrefix("~/"))
