@@ -36,8 +36,8 @@ android {
         applicationId = "pipe.video.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.2.0"
+        versionCode = 7
+        versionName = "1.3.0"
 
         // Build number shown by the splash screen: the CI-provided one, else the
         // git commit count, else the versionCode (source archive with no .git).
@@ -68,7 +68,7 @@ android {
         if (storePath != null && keystorePassword != null) {
             create("release") {
                 // The signing key belongs outside the repo, so storeFile is usually
-                // "~/..." — expanded here because Project.file() would take the
+                // "~/..." 窶・expanded here because Project.file() would take the
                 // tilde literally. Absolute and repo-relative paths still work.
                 storeFile = if (storePath.startsWith("~/")) {
                     File(System.getProperty("user.home"), storePath.removePrefix("~/"))
