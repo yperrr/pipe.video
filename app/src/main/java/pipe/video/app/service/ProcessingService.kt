@@ -77,8 +77,8 @@ class ProcessingService : Service() {
                     sourceUrl, TrimRange(startMs, endMs), format,
                     autoCrop, mixInput, isMusic, cropFilter, gifCaptions,
                     intent?.getFloatExtra(EXTRA_FPS, 0f) ?: 0f,
-                    intent?.getLongExtra(EXTRA_START_FRAME, 0L) ?: 0L,
-                    intent?.getLongExtra(EXTRA_END_FRAME, 0L) ?: 0L,
+                    intent?.getLongExtra(EXTRA_START_FRAME, -1L) ?: -1L,
+                    intent?.getLongExtra(EXTRA_END_FRAME, -1L) ?: -1L,
                 )
             }
             flow.collect { state ->
@@ -169,7 +169,7 @@ class ProcessingService : Service() {
             /** Each entry encoded as `startMs|endMs|path`. */
             gifCaptions: ArrayList<String>,
             previewFrameRate: Float,
-            /** Timestamps of the frames the preview showed at the bounds, 0 if unknown. */
+            /** Timestamps of the frames the preview showed at the bounds, -1 if unknown. */
             startFrameUs: Long,
             endFrameUs: Long,
         ): Intent = Intent(context, ProcessingService::class.java).apply {

@@ -231,9 +231,9 @@ class YtDlpRepository @Inject constructor(
         gifCaptions: List<FFmpegRunner.TimedCaption>,
         /** The editor preview's frame rate, to end on the frame it showed (0 = unknown). */
         previewFrameRate: Float = 0f,
-        /** Timestamps of the frames the preview showed at the bounds (0 = unknown). */
-        startFrameUs: Long = 0,
-        endFrameUs: Long = 0,
+        /** Timestamps of the frames the preview showed at the bounds (-1 = unknown). */
+        startFrameUs: Long = -1,
+        endFrameUs: Long = -1,
     ): Flow<DownloadState> = callbackFlow {
         ensureInitialized()
         val baseName = clipStorage.newBaseName()
@@ -340,16 +340,22 @@ class YtDlpRepository @Inject constructor(
                     previewFrameRate = previewFrameRate,
                 )
                 Log.i(TAG, "cut: $windows")
-                val exact = (
-                    if (keepSourceTime) {
-                        ffmpeg.cutWindows(produced, windows)
-                    } else {
-                        ffmpeg.trimExact(produced, range.durationMs * 1000)
-                    }
-                    ) ?: produced
+                // No fallback to the downloaded segment: it carries the padding and
+                // the keyframe lead-in, so handing it over as the clip would be a
+                // silent wrong result. Better to say the export failed.
+                val exact: File? = if (keepSourceTime) {
+                    ffmpeg.cutWindows(produced, windows)
+                } else {
+                    ffmpeg.trimExact(produced, range.durationMs * 1000)
+                }
+                if (exact == null) {
+                    produced.delete()
+                    trySend(DownloadState.Failed(context.getString(R.string.error_processing_failed)))
+                }
                 // Post-processing: mix onto a picked visual, or auto-crop borders.
                 // Our ffmpeg passes report real progress (parsed from `time=`).
                 val cropped: File? = when {
+                    exact == null -> null
                     format.isMix -> when {
                         mixInputPath == null -> {
                             trySend(DownloadState.Failed(context.getString(R.string.error_no_mix_input)))
@@ -383,10 +389,16 @@ class YtDlpRepository @Inject constructor(
                 // Last step for an MP4: clamp the frame that overlaps the end bound,
                 // so the file lasts exactly the selection instead of up to a frame
                 // more. Must come after any re-encode (crop), which would restore
-                // that frame's full period. GIF timing is set by its own fps.
+                // that frame's full period. GIF timing is set by its own fps. A mix
+                // is an MP4 too, and -shortest alone leaves its last frame long.
                 val sealed: File? = when {
                     cropped == null -> null
-                    format.isVideo && !format.isGif -> ffmpeg.sealDuration(cropped, windows.audioToUs - windows.audioFromUs) ?: cropped
+                    (format.isVideo && !format.isGif) || format.isMix ->
+                        ffmpeg.sealDuration(cropped, windows.audioToUs - windows.audioFromUs) ?: run {
+                            cropped.delete()
+                            trySend(DownloadState.Failed(context.getString(R.string.error_processing_failed)))
+                            null
+                        }
                     else -> cropped
                 }
                 // GIF: convert the (possibly cropped) clip, with optional meme caption.

@@ -202,6 +202,7 @@ class AppViewModel @Inject constructor(
             return
         }
         _fetchState.value = FetchState.Loading
+        forgetPreview()
         viewModelScope.launch {
             // Read the *persisted* settings (settings.value can be the stale initial
             // default when nothing is currently subscribing to the flow).
@@ -273,15 +274,22 @@ class AppViewModel @Inject constructor(
      * preview stream maps a few milliseconds differently from the download.
      */
     fun setBoundFrame(isStart: Boolean, boundMs: Long, ptsUs: Long) {
-        if (ptsUs < 0) return
+        if (ptsUs < 0) return  // 0 is a real timestamp: the very first frame
         val frame = BoundFrame(boundMs, ptsUs)
         Log.i("PipePreview", "shown ${if (isStart) "start" else "end"} frame ${ptsUs}us for bound ${boundMs}ms")
         if (isStart) startFrame = frame else endFrame = frame
     }
 
-    /** The recorded frame for the current bound value, or 0 when there is none. */
+    /** The recorded frame for the current bound value, or -1 when there is none. */
     private fun boundFrameUs(frame: BoundFrame?, boundMs: Long): Long =
-        frame?.takeIf { it.boundMs == boundMs }?.ptsUs ?: 0L
+        frame?.takeIf { it.boundMs == boundMs }?.ptsUs ?: -1L
+
+    /** What the preview recorded belongs to one source: drop it for the next. */
+    private fun forgetPreview() {
+        startFrame = null
+        endFrame = null
+        previewFrameRate = 0f
+    }
 
     fun setPreviewFrameRate(fps: Float) {
         if (fps != previewFrameRate) Log.i("PipePreview", "preview frame rate: $fps")
@@ -382,6 +390,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun reset() {
+        forgetPreview()
         _fetchState.value = FetchState.Idle
         _processState.value = ProcessState.Idle
         _trimRange.value = TrimRange(0, 0)

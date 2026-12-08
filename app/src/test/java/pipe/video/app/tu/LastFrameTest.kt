@@ -117,8 +117,16 @@ class LastFrameTest {
 
     @Test
     fun `without the shown frames the windows fall back to the times`() {
-        val w = ClipAlignment.cutWindows(TrimRange(140_230, 147_610), 0, 0, 60f, 60f)
+        val w = ClipAlignment.cutWindows(TrimRange(140_230, 147_610), -1, -1, 60f, 60f)
         assertEquals(140_230_000L, w.videoFromUs)
         assertEquals(ClipAlignment.cutEndUs(147_610, 60f), w.videoToUs)
+    }
+
+    @Test
+    fun `a first frame at timestamp zero is a real frame`() {
+        // A clip from the very start of a video: its first frame is at 0 µs.
+        val w = ClipAlignment.cutWindows(TrimRange(0, 2_000), 0, 1_983_333, 60f, 60f)
+        assertEquals(-8_333L, w.videoFromUs)
+        assertEquals(1_991_666L, w.videoToUs)
     }
 }

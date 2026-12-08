@@ -125,7 +125,8 @@ object ClipAlignment {
     ): CutWindows {
         val audioFrom = range.startMs * 1000
         val audioTo = range.endMs * 1000
-        if (fileFrameRate > 0f && startFrameUs > 0 && endFrameUs >= startFrameUs) {
+        // -1 means "not recorded"; 0 is a real timestamp (the first frame).
+        if (fileFrameRate > 0f && startFrameUs >= 0 && endFrameUs >= startFrameUs) {
             val halfUs = (500_000.0 / fileFrameRate).toLong()
             return CutWindows(startFrameUs - halfUs, endFrameUs + halfUs, audioFrom, audioTo)
         }
