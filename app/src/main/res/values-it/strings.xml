@@ -144,6 +144,7 @@
     <string name="app_update_close">Chiudi</string>
     <string name="app_update_error_corrupt">Il download è danneggiato. Riprova.</string>
     <string name="app_update_error_wrong_app">Il file scaricato non è una versione più recente di pipe.video, quindi non è stato installato.</string>
+    <string name="app_update_error_no_apk">La versione %1$s è uscita ma non ha ancora un APK installabile. Riprova più tardi.</string>
     <string name="app_update_error_network">Impossibile raggiungere GitHub. Controlla la connessione e riprova.</string>
     <string name="settings_section_app">App</string>
     <string name="settings_app_version">Versione %1$s (build %2$s)</string>

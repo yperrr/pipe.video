@@ -133,6 +133,7 @@
     <string name="app_update_close">إغلاق</string>
     <string name="app_update_error_corrupt">الملف الذي تم تنزيله تالف. حاول مرة أخرى.</string>
     <string name="app_update_error_wrong_app">الملف الذي تم تنزيله ليس إصدارًا أحدث من pipe.video، لذا لم يتم تثبيته.</string>
+    <string name="app_update_error_no_apk">صدر الإصدار %1$s لكن لا يتوفر له ملف APK قابل للتثبيت بعد. حاول لاحقًا.</string>
     <string name="app_update_error_network">تعذّر الوصول إلى GitHub. تحقق من اتصالك وحاول مرة أخرى.</string>
     <string name="settings_section_app">التطبيق</string>
     <string name="settings_app_version">الإصدار %1$s (البناء %2$s)</string>

@@ -144,6 +144,7 @@
     <string name="app_update_close">Закрыть</string>
     <string name="app_update_error_corrupt">Загруженный файл повреждён. Попробуйте ещё раз.</string>
     <string name="app_update_error_wrong_app">Загруженный файл не является более новой версией pipe.video, поэтому он не установлен.</string>
+    <string name="app_update_error_no_apk">Версия %1$s вышла, но установочного APK пока нет. Попробуйте позже.</string>
     <string name="app_update_error_network">Не удалось связаться с GitHub. Проверьте подключение и попробуйте ещё раз.</string>
     <string name="settings_section_app">Приложение</string>
     <string name="settings_app_version">Версия %1$s (сборка %2$s)</string>

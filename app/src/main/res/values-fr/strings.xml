@@ -149,6 +149,7 @@
     <string name="app_update_close">Fermer</string>
     <string name="app_update_error_corrupt">Le téléchargement est endommagé. Réessaie.</string>
     <string name="app_update_error_wrong_app">Le fichier téléchargé n\'est pas une version plus récente de pipe.video : il n\'a pas été installé.</string>
+    <string name="app_update_error_no_apk">La version %1$s est sortie mais n\'a pas encore d\'APK installable. Réessaie plus tard.</string>
     <string name="app_update_error_network">Impossible de joindre GitHub. Vérifie ta connexion et réessaie.</string>
     <string name="settings_section_app">Application</string>
     <string name="settings_app_version">Version %1$s (build %2$s)</string>

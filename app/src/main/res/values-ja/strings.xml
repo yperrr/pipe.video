@@ -133,6 +133,7 @@
     <string name="app_update_close">閉じる</string>
     <string name="app_update_error_corrupt">ダウンロードが破損しています。もう一度お試しください。</string>
     <string name="app_update_error_wrong_app">ダウンロードしたファイルは新しい pipe.video ではないため、インストールしませんでした。</string>
+    <string name="app_update_error_no_apk">バージョン %1$s が公開されましたが、インストール可能な APK がまだありません。後でもう一度お試しください。</string>
     <string name="app_update_error_network">GitHub に接続できません。接続を確認してもう一度お試しください。</string>
     <string name="settings_section_app">アプリ</string>
     <string name="settings_app_version">バージョン %1$s(ビルド %2$s)</string>

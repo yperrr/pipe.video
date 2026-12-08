@@ -133,6 +133,7 @@
     <string name="app_update_close">बंद करें</string>
     <string name="app_update_error_corrupt">डाउनलोड खराब है। फिर से कोशिश करें।</string>
     <string name="app_update_error_wrong_app">डाउनलोड की गई फ़ाइल pipe.video का नया संस्करण नहीं है, इसलिए इसे इंस्टॉल नहीं किया गया।</string>
+    <string name="app_update_error_no_apk">संस्करण %1$s जारी हो गया है, लेकिन अभी इंस्टॉल करने योग्य APK नहीं है। बाद में फिर से कोशिश करें।</string>
     <string name="app_update_error_network">GitHub से कनेक्ट नहीं हो सका। अपना कनेक्शन जांचें और फिर से कोशिश करें।</string>
     <string name="settings_section_app">ऐप</string>
     <string name="settings_app_version">संस्करण %1$s (बिल्ड %2$s)</string>

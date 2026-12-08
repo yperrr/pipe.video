@@ -138,7 +138,8 @@ pre-releases such as `nightly`), compare its tag with their `versionName`, and o
 the attached `.apk`. The download is checked against the SHA-256 GitHub publishes for
 the asset, and Android refuses it unless it is signed with the installed app's key —
 so every release must keep the same signing key, and bump `versionCode` (the script
-does). Debug builds don't check.
+does). Only release-key builds check: debug builds, and release builds that fell back
+to the debug key, could not install the published APK anyway.
 
 ## Tech stack
 
@@ -163,8 +164,8 @@ app/src/main/java/pipe/video/app/
 
 pipe.video has no backend and no analytics. Links, media and settings never leave the
 device except through the share sheet, at your explicit request. The update check asks
-GitHub's public API for the latest release and sends nothing else; it can be turned
-off in the settings. Instagram cookies —
+GitHub's public API for the latest release, sending only the app's version in its
+`User-Agent`; it can be turned off in the settings. Instagram cookies —
 the only sensitive data the app stores — are encrypted with a non-exportable Android
 Keystore key and excluded from backups.
 

@@ -18,8 +18,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import pipe.video.app.BuildConfig
 import pipe.video.app.R
@@ -40,8 +38,8 @@ data class AppRelease(
     val notes: String,
     val apkUrl: String,
     val apkSize: Long,
-    /** Lower-case hex SHA-256 GitHub computed for the asset, when it published one. */
-    val sha256: String?,
+    /** Lower-case hex SHA-256 GitHub computed for the asset. */
+    val sha256: String,
 )
 
 sealed interface AppUpdateState {
@@ -79,7 +77,8 @@ class AppUpdater @Inject constructor(
     private val settingsRepository: SettingsRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val checkLock = Mutex()
+    /** Guards the state transitions that claim work: starting a check or a download. */
+    private val transitions = Any()
 
     private val _state = MutableStateFlow<AppUpdateState>(AppUpdateState.Idle)
     val state = _state.asStateFlow()
@@ -119,52 +118,73 @@ class AppUpdater @Inject constructor(
         scope.launch { runCheck(manual = true) }
     }
 
-    private suspend fun runCheck(manual: Boolean): Unit = checkLock.withLock<Unit> {
-        // A download in progress, or one waiting for the installer, is the newest
-        // thing there is: a check would only throw it away.
-        when (_state.value) {
-            is AppUpdateState.Checking,
-            is AppUpdateState.Downloading,
-            is AppUpdateState.ReadyToInstall,
-            -> return@withLock
-            else -> Unit
+    private suspend fun runCheck(manual: Boolean) {
+        // Claim the state first, under the same lock as startDownload(): a download
+        // in progress or one waiting for the installer is the newest thing there
+        // is, and a check racing it would only throw it away.
+        val previous = synchronized(transitions) {
+            val current = _state.value
+            if (current is AppUpdateState.Checking ||
+                current is AppUpdateState.Downloading ||
+                current is AppUpdateState.ReadyToInstall
+            ) {
+                return
+            }
+            _state.value = AppUpdateState.Checking
+            current
         }
         checkedThisProcess = true
-        val previous = _state.value
-        _state.value = AppUpdateState.Checking
-        runCatching { fetchLatest() }
-            .onSuccess { release ->
-                settingsRepository.setAppUpdateLastCheck(System.currentTimeMillis())
-                if (release == null || !AppVersion.isNewer(release.tag, BuildConfig.VERSION_NAME)) {
-                    _state.value = AppUpdateState.UpToDate
-                    // Whatever an earlier update left behind is installed by now.
-                    updatesDir().deleteRecursively()
-                    return@withLock
-                }
-                _state.value = AppUpdateState.Available(release)
-                val skipped = settingsRepository.skippedAppVersion() == release.tag
-                if (manual || (!skipped && dismissedTag != release.tag)) _promptVisible.value = true
+        val knownRelease = when (previous) {
+            is AppUpdateState.Available -> previous.release
+            is AppUpdateState.Failed -> previous.release
+            else -> null
+        }
+        try {
+            // Counted whether or not it succeeds: an offline device must not ask
+            // GitHub again at every poll.
+            runCatching { settingsRepository.setAppUpdateLastCheck(System.currentTimeMillis()) }
+            val release = fetchNewerRelease()
+            if (release == null) {
+                _state.value = AppUpdateState.UpToDate
+                // Whatever an earlier update left behind is installed by now.
+                updatesDir().deleteRecursively()
+                return
             }
-            .onFailure { e ->
-                // Offline at launch is not worth a word; a failed manual check is.
-                _state.value = if (manual) {
-                    AppUpdateState.Failed(null, context.getString(R.string.app_update_error_network))
-                } else {
-                    previous.takeIf { it is AppUpdateState.Available } ?: AppUpdateState.Idle
-                }
-                if (e is CancellationException) throw e
+            _state.value = AppUpdateState.Available(release)
+            val skipped = runCatching { settingsRepository.skippedAppVersion() }.getOrNull() == release.tag
+            if (manual || (!skipped && dismissedTag != release.tag)) _promptVisible.value = true
+        } catch (e: CancellationException) {
+            _state.value = previous
+            throw e
+        } catch (e: Exception) {
+            // Offline at launch is not worth a word; a failed manual check is.
+            // Either way a release found earlier stays on offer.
+            _state.value = when {
+                manual -> AppUpdateState.Failed(
+                    knownRelease,
+                    (e as? RejectedUpdate)?.message
+                        ?: context.getString(R.string.app_update_error_network),
+                )
+                knownRelease != null -> AppUpdateState.Available(knownRelease)
+                else -> AppUpdateState.Idle
             }
+        }
     }
 
     /** Downloads the offered release, then asks the system to install it. */
     fun startDownload() {
-        val release = when (val s = _state.value) {
-            is AppUpdateState.Available -> s.release
-            is AppUpdateState.Failed -> s.release
-            else -> null
-        } ?: return
+        // Claimed synchronously, so a double tap or a check cannot start a second
+        // job writing the same files.
+        val release = synchronized(transitions) {
+            val offered = when (val s = _state.value) {
+                is AppUpdateState.Available -> s.release
+                is AppUpdateState.Failed -> s.release
+                else -> null
+            } ?: return
+            _state.value = AppUpdateState.Downloading(offered, -1f)
+            offered
+        }
         downloadJob = scope.launch {
-            _state.value = AppUpdateState.Downloading(release, -1f)
             runCatching {
                 downloadApk(release) { _state.value = AppUpdateState.Downloading(release, it) }
             }.onSuccess { apk ->
@@ -223,7 +243,12 @@ class AppUpdater @Inject constructor(
 
     private fun updatesDir() = File(context.cacheDir, UPDATES_DIR)
 
-    private fun fetchLatest(): AppRelease? {
+    /**
+     * The latest stable release when it is newer than this build, null when this
+     * build is current. A newer release that cannot be installed (no APK, or no
+     * digest to check it against) is an error, not "up to date".
+     */
+    private fun fetchNewerRelease(): AppRelease? {
         val conn = open(LATEST_RELEASE_API).apply {
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
@@ -235,36 +260,42 @@ class AppUpdater @Inject constructor(
                 throw IOException("GitHub answered HTTP ${conn.responseCode}")
             }
             val body = conn.inputStream.bufferedReader().use { it.readText() }
-            return parseRelease(JSONObject(body))
+            return parseNewerRelease(JSONObject(body))
         } finally {
             conn.disconnect()
         }
     }
 
-    private fun parseRelease(json: JSONObject): AppRelease? {
+    private fun parseNewerRelease(json: JSONObject): AppRelease? {
         if (json.optBoolean("draft") || json.optBoolean("prerelease")) return null
-        val tag = json.optString("tag_name").takeIf { it.isNotBlank() } ?: return null
+        val tag = json.optString("tag_name")
+        if (!AppVersion.isNewer(tag, BuildConfig.VERSION_NAME)) return null
         val version = tag.removePrefix("v")
-        val assets = json.optJSONArray("assets") ?: return null
-        val apks = (0 until assets.length())
-            .map { assets.getJSONObject(it) }
+        val assets = json.optJSONArray("assets")
+        val apks = (0 until (assets?.length() ?: 0))
+            .map { assets!!.getJSONObject(it) }
             .filter { it.optString("name").endsWith(".apk", ignoreCase = true) }
         // The release script names it pipe.video-<version>.apk; take any APK otherwise.
         val asset = apks.firstOrNull { it.optString("name") == "pipe.video-$version.apk" }
             ?: apks.firstOrNull()
-            ?: return null
-        val url = asset.optString("browser_download_url")
-        if (!url.startsWith("https://")) return null
+        val url = asset?.optString("browser_download_url").orEmpty()
+        // GitHub publishes a SHA-256 for every asset; without one the download
+        // could not be checked, so it is not offered.
+        val sha256 = asset?.optString("digest")
+            ?.takeIf { it.startsWith("sha256:") }
+            ?.removePrefix("sha256:")
+            ?.lowercase()
+            ?.takeIf { it.length == 64 }
+        if (asset == null || !url.startsWith("https://") || sha256 == null) {
+            throw RejectedUpdate(context.getString(R.string.app_update_error_no_apk, version))
+        }
         return AppRelease(
             tag = tag,
             version = version,
             notes = json.optString("body").trim(),
             apkUrl = url,
             apkSize = asset.optLong("size", -1L),
-            sha256 = asset.optString("digest")
-                .takeIf { it.startsWith("sha256:") }
-                ?.removePrefix("sha256:")
-                ?.lowercase(),
+            sha256 = sha256,
         )
     }
 
@@ -310,7 +341,7 @@ class AppUpdater @Inject constructor(
         }
 
         val actual = sha.digest().joinToString("") { "%02x".format(it) }
-        if (release.sha256 != null && actual != release.sha256) {
+        if (actual != release.sha256) {
             dir.deleteRecursively()
             throw RejectedUpdate(context.getString(R.string.app_update_error_corrupt))
         }
@@ -357,9 +388,11 @@ class AppUpdater @Inject constructor(
         const val CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000
 
         /**
-         * Debug builds are a different app (pipe.video.app.debug) on the debug key:
-         * a release APK could never update them, so they don't look for one.
+         * Only builds signed with the release key look for updates: debug builds
+         * are another app (pipe.video.app.debug), and a release built without the
+         * key falls back to the debug one - Android would refuse the published
+         * APK over either.
          */
-        val SUPPORTED = !BuildConfig.DEBUG
+        val SUPPORTED = BuildConfig.OTA_UPDATES
     }
 }

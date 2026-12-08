@@ -5,7 +5,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -42,6 +44,7 @@ import pipe.video.app.ui.splash.SplashScreen
 import pipe.video.app.ui.theme.PipeVideoTheme
 import pipe.video.app.ui.update.AppUpdateDialog
 import pipe.video.app.util.extractUrl
+import java.io.File
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -62,6 +65,9 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         // The user is back from sharing → safe to delete clips flagged for cleanup.
         clipStorage.flushPendingDeletes()
+        // Back from the "install unknown apps" page with the access granted.
+        pendingInstall?.takeIf { it.exists() && packageManager.canRequestPackageInstalls() }
+            ?.let(::launchInstaller)
     }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
@@ -129,19 +135,42 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    appUpdater.installRequests.collect { apk ->
-                        try {
-                            startActivity(appUpdater.installIntent(apk))
-                        } catch (e: ActivityNotFoundException) {
-                            // No package installer (locked-down device): nothing to open.
-                        }
-                    }
+                    appUpdater.installRequests.collect(::launchInstaller)
                 }
                 while (true) {
                     appUpdater.checkIfDue()
                     delay(UPDATE_POLL_MS)
                 }
             }
+        }
+    }
+
+    /** An update waiting for the user to allow installs from pipe.video. */
+    private var pendingInstall: File? = null
+
+    /**
+     * Opens the system installer on [apk] - or first this app's "install unknown
+     * apps" page when that access is off, resuming from [onResume] once granted.
+     */
+    private fun launchInstaller(apk: File) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            pendingInstall = apk
+            val settings = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName"),
+            )
+            try {
+                startActivity(settings)
+                return
+            } catch (e: ActivityNotFoundException) {
+                // No such page on this device: the installer will ask on its own.
+            }
+        }
+        pendingInstall = null
+        try {
+            startActivity(appUpdater.installIntent(apk))
+        } catch (e: ActivityNotFoundException) {
+            // No package installer (locked-down device): nothing to open.
         }
     }
 
