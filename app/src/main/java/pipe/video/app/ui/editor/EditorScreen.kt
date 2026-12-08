@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -653,7 +655,15 @@ fun EditorScreen(
         val twoPane = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded ||
             devicePosture is DevicePosture.Book
 
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        // adjustResize: the scrolling columns shrink above the keyboard so the focused
+        // field stays visible; the bottom bar height is already part of innerPadding.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding(),
+        ) {
             if (twoPane) {
                 Row(Modifier.fillMaxSize()) {
                     Box(
